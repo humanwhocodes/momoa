@@ -366,6 +366,18 @@ describe("parse()", () => {
                     expect(result.range).to.deep.equal([0, 3]);
                 });
             });
+
+            describe("Element range", () => {
+                ["json", "jsonc", "json5"].forEach(mode => {
+                    it(`should include a range on array elements in ${mode} mode`, () => {
+                        const text = "[1, {}]";
+                        const result = parse(text, { mode, ranges: true });
+
+                        expect(result.body.elements[0].range).to.deep.equal([1, 2]);
+                        expect(result.body.elements[1].range).to.deep.equal([4, 6]);
+                    });
+                });
+            });
         });
 
     });

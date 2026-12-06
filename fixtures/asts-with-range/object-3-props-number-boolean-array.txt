@@ -181,7 +181,11 @@
                                     "column": 32,
                                     "offset": 31
                                 }
-                            }
+                            },
+                            "range": [
+                                30,
+                                31
+                            ]
                         },
                         {
                             "type": "Element",
@@ -216,7 +220,11 @@
                                     "column": 35,
                                     "offset": 34
                                 }
-                            }
+                            },
+                            "range": [
+                                33,
+                                34
+                            ]
                         },
                         {
                             "type": "Element",
@@ -251,7 +259,11 @@
                                     "column": 38,
                                     "offset": 37
                                 }
-                            }
+                            },
+                            "range": [
+                                36,
+                                37
+                            ]
                         }
                     ],
                     "loc": {
