@@ -4,6 +4,7 @@
         "src/typedefs.ts"
     ],
     "compilerOptions": {
+        "strict": false,
         "noEmit": true,
         "checkJs": true,
         "target": "ES2022",

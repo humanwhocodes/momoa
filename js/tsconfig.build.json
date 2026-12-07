@@ -4,6 +4,7 @@
         "dist/typedefs.ts"
     ],
     "compilerOptions": {
+        "strict": false,
         "declaration": true,
         "emitDeclarationOnly": true,
         "allowImportingTsExtensions": true,
