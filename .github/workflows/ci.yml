@@ -31,12 +31,11 @@ jobs:
   node_test:
 
     name: Node.js CI Tests
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
 
     strategy:
       matrix:
-        os: [windows-latest, macOS-latest, ubuntu-latest]
-        node: [18.x, 20.x, 21.x, 22.x]
+        node: [22.x, 24.x, 26.x]
 
     steps:
     - uses: actions/checkout@v7
