@@ -580,7 +580,10 @@ export function parse(text, options) {
 
                 elements.push(t.element(
                     /** @type {ValueNode} */ (value),
-                    { loc: value.loc }
+                    {
+                        loc: value.loc,
+                        ...createRange(value.loc.start, value.loc.end)
+                    }
                 ));
 
                 tokenType = next();
