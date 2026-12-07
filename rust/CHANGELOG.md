@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.7](https://github.com/humanwhocodes/momoa/compare/momoa-rs-v3.2.6...momoa-rs-v3.2.7) (2026-12-07)
+
+
+### Bug Fixes
+
+* **parsers:** enforce JSON string and number token rules ([#273](https://github.com/humanwhocodes/momoa/issues/273)) ([ee9e8f9](https://github.com/humanwhocodes/momoa/commit/ee9e8f98f0ea3df74776f20357d8656721645d0a))
+
 ## [3.2.6](https://github.com/humanwhocodes/momoa/compare/momoa-rs-v3.2.5...momoa-rs-v3.2.6) (2026-09-02)
 
 

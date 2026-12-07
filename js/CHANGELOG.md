@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.3.14](https://github.com/humanwhocodes/momoa/compare/momoa-js-v3.3.13...momoa-js-v3.3.14) (2026-12-07)
+
+
+### Bug Fixes
+
+* Add `"sideEffects": false` to package.json ([#262](https://github.com/humanwhocodes/momoa/issues/262)) ([7a8b443](https://github.com/humanwhocodes/momoa/commit/7a8b443266dab799c327abb6aa0a78dd9906059b))
+* **js:** add range to array element nodes ([#280](https://github.com/humanwhocodes/momoa/issues/280)) ([638cc90](https://github.com/humanwhocodes/momoa/commit/638cc9062592307bd8327201b2da20e8547c684d))
+* **parsers:** enforce JSON string and number token rules ([#273](https://github.com/humanwhocodes/momoa/issues/273)) ([ee9e8f9](https://github.com/humanwhocodes/momoa/commit/ee9e8f98f0ea3df74776f20357d8656721645d0a))
+
 ## [3.3.13](https://github.com/humanwhocodes/momoa/compare/momoa-js-v3.3.12...momoa-js-v3.3.13) (2026-09-02)
 
 
