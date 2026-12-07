@@ -215,12 +215,6 @@ export class Tokenizer {
     #options;
 
     /**
-     * The source text to tokenize.
-     * @type {string}
-     */
-    #text;
-
-    /**
      * The reader for the source text.
      * @type {CharCodeReader}
      */
@@ -237,12 +231,6 @@ export class Tokenizer {
      * @type {boolean}
      */
     #allowComments;
-
-    /**
-     * Indicates if ranges should be included in the tokens.
-     * @type {boolean}
-     */
-    #ranges;
 
     /**
      * The last token type read.
@@ -281,7 +269,6 @@ export class Tokenizer {
      * @param {TokenizeOptions} [options] Options for the tokenizer.
      */ 
     constructor(text, options) {
-        this.#text = text;
         this.#options = {
             ...DEFAULT_OPTIONS,
             ...options
@@ -290,7 +277,6 @@ export class Tokenizer {
         this.#reader = new CharCodeReader(text);
         this.#json5 = this.#options.mode === "json5";
         this.#allowComments = this.#options.mode !== "json";
-        this.#ranges = this.#options.ranges;
 
         // TODO: Clean this up
         this.#isEscapedCharacter = this.#json5 ? json5EscapeToChar.has.bind(json5EscapeToChar) : escapeToChar.has.bind(escapeToChar);
