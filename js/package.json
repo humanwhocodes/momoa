@@ -4,19 +4,12 @@
   "description": "JSON AST parser, tokenizer, printer, traverser.",
   "author": "Nicholas C. Zakas",
   "type": "module",
-  "main": "dist/momoa.cjs",
-  "module": "dist/momoa.js",
+  "main": "dist/momoa.js",
   "types": "dist/momoa.d.ts",
   "exports": {
     ".": {
-      "require": {
-        "types": "./dist/momoa.d.cts",
-        "default": "./dist/momoa.cjs"
-      },
-      "import": {
-        "types": "./dist/momoa.d.ts",
-        "default": "./dist/momoa.js"
-      }
+      "types": "./dist/momoa.d.ts",
+      "default": "./dist/momoa.js"
     }
   },
   "files": [
@@ -32,9 +25,7 @@
   },
   "homepage": "https://github.com/humanwhocodes/momoa#readme",
   "scripts": {
-    "build": "rollup -c && npm run fixup && tsc -p tsconfig.build.json && npm run copy-dts && npm run build-dcts",
-    "copy-dts": "node -e \"fs.copyFileSync('dist/momoa.d.ts', 'dist/momoa.d.cts')\"",
-    "build-dcts": "node tools/update-cts-references.js",
+    "build": "rollup -c && npm run fixup && tsc -p tsconfig.build.json",
     "fixup": "node tools/strip-typedef-aliases.js",
     "lint": "eslint *.js src/*.js tests/*.js",
     "perf": "npm run build && node tools/perf.js",
@@ -43,7 +34,7 @@
     "pretest": "npm run build",
     "test": "mocha tests/*.test.js && npm run test:types",
     "test:types": "tsc --noEmit --project tests/types/tsconfig.json",
-    "test:attw": "attw --pack"
+    "test:attw": "attw --pack --profile esm-only"
   },
   "keywords": [
     "json",
@@ -53,7 +44,7 @@
   ],
   "license": "Apache-2.0",
   "engines": {
-    "node": ">=18"
+    "node": "^20.19.0 || ^22.13.0 || >=24"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.0",

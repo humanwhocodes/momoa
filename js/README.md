@@ -34,12 +34,10 @@ yarn add @humanwhocodes/momoa
 Import into your Node.js project:
 
 ```js
-// CommonJS
-const { parse } = require("@humanwhocodes/momoa");
-
-// ESM
 import { parse } from "@humanwhocodes/momoa";
 ```
+
+**Note:** Momoa is an ESM-only package. If you are using CommonJS, you can still load it with `require()` in Node.js versions that support [`require(esm)`](https://nodejs.org/api/modules.html#loading-ecmascript-modules-using-require), or with a dynamic `import()`.
 
 ### Deno
 
@@ -84,7 +82,7 @@ import { parse } from "https://cdn.skypack.dev/@humanwhocodes/momoa";
 To parse a JSON string into an AST, use the `parse()` function:
 
 ```js
-const { parse } = require("@humanwhocodes/momoa");
+import { parse } from "@humanwhocodes/momoa";
 
 const ast = parse(some_json_string);
 ```
@@ -99,7 +97,7 @@ The `parse()` function accepts a second argument, which is an options object tha
 Here's an example of passing options:
 
 ```js
-const { parse } = require("@humanwhocodes/momoa");
+import { parse } from "@humanwhocodes/momoa";
 
 const ast = parse(some_json_string, {
     mode: "jsonc",
@@ -119,7 +117,7 @@ console.dir(ast.tokens);
 To produce JSON tokens from a string, use the `tokenize()` function:
 
 ```js
-const { tokenize } = require("@humanwhocodes/momoa");
+import { tokenize } from "@humanwhocodes/momoa";
 const json = "{\"foo\":\"bar\"}";
 
 for (const token of tokenize(json)) {
@@ -145,7 +143,7 @@ There are two ways to traverse an AST: iteration and traditional traversal.
 Iteration uses a generator function to create an iterator over the AST:
 
 ```js
-const { parse, iterator } = require("@humanwhocodes/momoa");
+import { parse, iterator } from "@humanwhocodes/momoa";
 
 const ast = parse(some_json_string);
 
@@ -164,7 +162,7 @@ Each step of the iterator returns an object with three properties:
 You can also filter the iterator by passing in a filter function. For instance, if you only want steps to be returned in the `"enter"` phase, you can do this:
 
 ```js
-const { parse, iterator } = require("@humanwhocodes/momoa");
+import { parse, iterator } from "@humanwhocodes/momoa";
 
 const ast = parse(some_json_string);
 
@@ -178,7 +176,7 @@ for (const { node } of iterator(ast, ({ phase }) => phase === "enter")) {
 Traversing uses a function that accepts an object with `enter` and `exit` properties:
 
 ```js
-const { parse, traverse } = require("@humanwhocodes/momoa");
+import { parse, traverse } from "@humanwhocodes/momoa";
 
 const ast = parse(some_json_string);
 
@@ -197,7 +195,7 @@ traverse(ast, {
 To convert an AST into the JavaScript value it represents, use the `evaluate()` function:
 
 ```js
-const { parse, evaluate } = require("@humanwhocodes/momoa");
+import { parse, evaluate } from "@humanwhocodes/momoa";
 
 // same as JSON.parse(some_json_string)
 const ast = parse(some_json_string);
@@ -211,7 +209,7 @@ In this example, `value` is the same result you would get from calling `JSON.par
 To convert an AST back into a JSON string, use the `print()` function:
 
 ```js
-const { parse, print } = require("@humanwhocodes/momoa");
+import { parse, print } from "@humanwhocodes/momoa";
 
 const ast = parse(some_json_string);
 const text = print(ast);
@@ -222,7 +220,7 @@ const text = print(ast);
 You can modify the output of the `print()` function by passing in an object with an `indent` option specifying the number of spaces to use for indentation. When the `indent` option is passed, the text produced will automatically have newlines insert after each `{`, `}`, `[`, `]`, and `,` characters.
 
 ```js
-const { parse, print } = require("@humanwhocodes/momoa");
+import { parse, print } from "@humanwhocodes/momoa";
 
 const ast = parse(some_json_string);
 const text = print(ast, { indent: 4 });
@@ -233,7 +231,7 @@ const text = print(ast, { indent: 4 });
 Momoa also exports a map of traversable properties in AST nodes that is helpful if you'd like to traverse an AST manually. This is a map where the keys are the `type` property of each AST node and the values are an array of property names to traverse.
 
 ```js
-const { visitorKeys } = require("@humanwhocodes/momoa");
+import { visitorKeys } from "@humanwhocodes/momoa";
 
 console.log(visitorKeys.get("Document")); // "body"
 ```
