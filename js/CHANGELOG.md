@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.3.15](https://github.com/humanwhocodes/momoa/compare/momoa-js-v3.3.14...momoa-js-v3.3.15) (2026-12-08)
+
+
+### Bug Fixes
+
+* **js:** allow astral characters in JSON5 identifiers ([#286](https://github.com/humanwhocodes/momoa/issues/286)) ([bfa70aa](https://github.com/humanwhocodes/momoa/commit/bfa70aa9ac597eb2f86426baed8c34318b8fb918))
+* **js:** handle EOF after a string escape ([#275](https://github.com/humanwhocodes/momoa/issues/275)) ([7f84dc8](https://github.com/humanwhocodes/momoa/commit/7f84dc88801463f99025622eb5818457fe41348d))
+* use native string offsets for multi-byte characters ([#284](https://github.com/humanwhocodes/momoa/issues/284)) ([e4a8a90](https://github.com/humanwhocodes/momoa/commit/e4a8a90667a1c1b819804a2f27b8fba7d5259805)), closes [#204](https://github.com/humanwhocodes/momoa/issues/204)
+
 ## [3.3.14](https://github.com/humanwhocodes/momoa/compare/momoa-js-v3.3.13...momoa-js-v3.3.14) (2026-12-07)
 
 
