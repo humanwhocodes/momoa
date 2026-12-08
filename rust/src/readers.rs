@@ -311,7 +311,7 @@ pub(crate) fn read_line_comment<T: Iterator<Item = char>>(
 
     while let Some(&c) = it.peek() {
         match c {
-            '\n' => {
+            '\n' | '\r' => {
                 break;
             }
             _ => {
@@ -339,9 +339,10 @@ pub(crate) fn read_block_comment<T: Iterator<Item = char>>(
          * newline character itself is considered the last character of a
          * line for our purposes. So, we need to move to the next line only
          * after we have seen the newline character AND another character
-         * after that.
+         * after that. A \r on its own is also a line ending, but in \r\n
+         * the \n is the last character of the line.
          */
-        if last_char == '\n' {
+        if last_char == '\n' || (last_char == '\r' && c != '\n') {
             end = Location::new(end.line + 1, 1, end.offset);
         }
 
