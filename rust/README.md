@@ -113,6 +113,24 @@ fn do_parse(code) -> Vec<Token> {
 }
 ```
 
+### Locations
+
+Each node and token has a `loc` with `start` and `end` locations. Each `Location` has these fields:
+
+* `line` - the 1-based line number.
+* `column` - the 1-based column, counted in UTF-16 code units so that it matches the JavaScript package.
+* `offset` - the 0-based UTF-8 byte offset into the source string, so you can slice the original text:
+
+```rs
+use momoa::*;
+
+let code = "\"café\"";
+let tokens = json::tokenize(code).unwrap();
+let loc = tokens[0].loc;
+
+assert_eq!(&code[loc.start.offset..loc.end.offset], "\"café\"");
+```
+
 ## Development
 
 To work on Momoa, you'll need:

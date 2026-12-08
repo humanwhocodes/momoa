@@ -628,3 +628,76 @@ fn should_parse_null_json_c() {
         _ => panic!("Invalid node returned from parse()."),
     }
 }
+
+//-----------------------------------------------------------------------------
+// Multi-byte Character Tests
+//-----------------------------------------------------------------------------
+
+#[test]
+fn should_parse_object_with_multi_byte_chars() {
+    let code = "{\n  \"Café\": \"Malé\",\n  \"Items\": { \"Espresso\": \"€3\", \"Party\": \"🎉\" }\n}";
+    let ast = json::parse(code).unwrap();
+
+    let doc = match ast {
+        Node::Document(doc) => doc,
+        _ => panic!("Invalid node returned from parse()."),
+    };
+
+    // offsets are UTF-8 bytes; columns are UTF-16 code units
+    assert_eq!(
+        doc.loc.end,
+        Location {
+            line: 4,
+            column: 2,
+            offset: code.len(),
+        }
+    );
+
+    let members = match doc.body {
+        Node::Object(object) => object.members,
+        _ => panic!("Expected an object."),
+    };
+
+    let (name, value) = match &members[0] {
+        Node::Member(member) => (&member.name, &member.value),
+        _ => panic!("Expected a member."),
+    };
+
+    match (name, value) {
+        (Node::String(name), Node::String(value)) => {
+            assert_eq!(name.value, "Café");
+            assert_eq!(value.value, "Malé");
+            assert_eq!(&code[value.loc.start.offset..value.loc.end.offset], "\"Malé\"");
+            assert_eq!(value.loc.start.column, 11);
+            assert_eq!(value.loc.end.column, 17);
+        }
+        _ => panic!("Expected string name and value."),
+    }
+
+    let items = match &members[1] {
+        Node::Member(member) => match &member.value {
+            Node::Object(object) => &object.members,
+            _ => panic!("Expected an object."),
+        },
+        _ => panic!("Expected a member."),
+    };
+
+    let values: Vec<String> = items
+        .iter()
+        .map(|item| match item {
+            Node::Member(member) => match &member.value {
+                Node::String(value) => {
+                    assert_eq!(
+                        &code[value.loc.start.offset..value.loc.end.offset],
+                        format!("\"{}\"", value.value)
+                    );
+                    value.value.clone()
+                }
+                _ => panic!("Expected a string value."),
+            },
+            _ => panic!("Expected a member."),
+        })
+        .collect();
+
+    assert_eq!(values, vec!["€3", "🎉"]);
+}
