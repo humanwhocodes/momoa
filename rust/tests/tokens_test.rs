@@ -510,3 +510,41 @@ fn should_tokenize_block_comment_with_multi_byte_chars() {
 fn should_report_utf16_column_for_incomplete_multi_byte_string() {
     json::tokenize("\"a🎉b").unwrap();
 }
+
+//-----------------------------------------------------------------------------
+// Line Ending Tests
+//
+// Expected values are the output of the JavaScript package for the same
+// input: \r\n is a single line ending, and a lone \r is a line ending.
+//-----------------------------------------------------------------------------
+
+fn describe_tokens(tokens: &[Token]) -> String {
+    tokens
+        .iter()
+        .map(|t| {
+            format!(
+                "{:?}[{}:{}/{}-{}:{}/{}]",
+                t.kind,
+                t.loc.start.line,
+                t.loc.start.column,
+                t.loc.start.offset,
+                t.loc.end.line,
+                t.loc.end.column,
+                t.loc.end.offset
+            )
+        })
+        .collect::<Vec<String>>()
+        .join(" ")
+}
+
+#[test_case("{\r}", "LBrace[1:1/0-1:2/1] RBrace[2:1/2-2:2/3]" ; "lone_cr")]
+#[test_case("{\r\n}\r\n", "LBrace[1:1/0-1:2/1] RBrace[2:1/3-2:2/4]" ; "crlf")]
+#[test_case("{\r\r\n\n}", "LBrace[1:1/0-1:2/1] RBrace[4:1/5-4:2/6]" ; "cr_crlf_lf")]
+#[test_case("/*a\r\nb*/1", "BlockComment[1:1/0-2:4/8] Number[2:4/8-2:5/9]" ; "block_comment_crlf")]
+#[test_case("/*a\rb*/1", "BlockComment[1:1/0-2:4/7] Number[2:4/7-2:5/8]" ; "block_comment_lone_cr")]
+#[test_case("//a\r1", "LineComment[1:1/0-1:4/3] Number[2:1/4-2:2/5]" ; "line_comment_lone_cr")]
+#[test_case("//a\r\n1", "LineComment[1:1/0-1:4/3] Number[2:1/5-2:2/6]" ; "line_comment_crlf")]
+fn should_tokenize_cr_line_endings_like_javascript(code: &str, expected: &str) {
+    let result = jsonc::tokenize(code).unwrap();
+    assert_eq!(describe_tokens(&result), expected);
+}

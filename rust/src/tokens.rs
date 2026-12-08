@@ -253,12 +253,22 @@ impl<'a> Iterator for Tokens<'a> {
                 }
 
                 // whitespace
-                ' ' | '\t' | '\r' => {
+                ' ' | '\t' => {
                     self.cursor = self.cursor.advance(1);
                     it.next();
                 }
 
-                // newlines
+                // newlines: \r\n is a single line ending, and a lone \r is a line ending
+                '\r' => {
+                    it.next();
+
+                    if it.peek() == Some(&'\n') {
+                        it.next();
+                        self.cursor = self.cursor.advance(1).advance_new_line();
+                    } else {
+                        self.cursor = self.cursor.advance_new_line();
+                    }
+                }
                 '\n' => {
                     self.cursor = self.cursor.advance_new_line();
                     it.next();

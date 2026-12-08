@@ -59,6 +59,32 @@ fn should_handle_trailing_newline_correctly() {
     }
 }
 
+// Expected values match the JavaScript package: \r\n and a lone \r each
+// count as a single line ending.
+#[test_case("{}\r\n", 2, 1 ; "trailing_crlf")]
+#[test_case("{}\r", 2, 1 ; "trailing_cr")]
+#[test_case("{\r\n}\r\n", 3, 1 ; "crlf_inside_and_trailing")]
+#[test_case("{}\n\r\n", 3, 1 ; "lf_then_crlf")]
+#[test_case("{}\r\r", 3, 1 ; "two_crs")]
+#[test_case("{}\r\n ", 2, 2 ; "crlf_then_space")]
+fn should_count_crlf_as_one_line_ending_in_document_end(code: &str, line: usize, column: usize) {
+    let ast = json::parse(code).unwrap();
+
+    match ast {
+        Node::Document(doc) => {
+            assert_eq!(
+                doc.loc.end,
+                Location {
+                    line,
+                    column,
+                    offset: code.len(),
+                }
+            );
+        }
+        _ => panic!("Invalid node returned from parse()."),
+    }
+}
+
 #[test_case("false"; "parse_true")]
 #[test_case("true"; "parse_false")]
 fn should_parse_boolean(code: &str) {
