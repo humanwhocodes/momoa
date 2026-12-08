@@ -152,6 +152,21 @@ function isJSON5NumberStart(c) {
 }
 
 /**
+ * Combines a UTF-16 surrogate pair into a single code point. If the two
+ * character codes don't form a surrogate pair, the first is returned as-is.
+ * @param {number} high The first character code.
+ * @param {number} low The second character code.
+ * @returns {number} The code point.
+ */
+function toCodePoint(high, low) {
+    if (high >= 0xD800 && high <= 0xDBFF && low >= 0xDC00 && low <= 0xDFFF) {
+        return (high - 0xD800) * 0x400 + (low - 0xDC00) + 0x10000;
+    }
+
+    return high;
+}
+
+/**
  * Determines if a given character is the start of a string.
  * @param {number} c The character to check.
  * @param {boolean} json5 `true` if JSON5 mode is enabled.
@@ -164,7 +179,7 @@ function isStringStart(c, json5) {
 /**
  * Tests that a given character is a valid first character of a
  * JSON5 identifier
- * @param {number} c The character to check.
+ * @param {number} c The code point to check.
  * @returns {boolean} `true` if the character is a valid first character. 
  */
 function isJSON5IdentifierStart(c) {
@@ -182,14 +197,19 @@ function isJSON5IdentifierStart(c) {
     if (c === 0x200C || c === 0x200D) {
         return true;
     }
-    
-    const ct = String.fromCharCode(c);
+
+    // -1 means the end of the input
+    if (c < 0) {
+        return false;
+    }
+
+    const ct = String.fromCodePoint(c);
     return ID_Start.test(ct);
 }
 
 /**
  * Tests that a given character is a valid part of a JSON5 identifier.
- * @param {number} c The character to check.
+ * @param {number} c The code point to check.
  * @returns {boolean} `true` if the character is a valid part of an identifier.
  */
 function isJSON5IdentifierPart(c) {
@@ -199,7 +219,12 @@ function isJSON5IdentifierPart(c) {
         return true;
     }
 
-    const ct = String.fromCharCode(c);
+    // -1 means the end of the input
+    if (c < 0) {
+        return false;
+    }
+
+    const ct = String.fromCodePoint(c);
     return ID_Continue.test(ct);
 }
 
@@ -389,6 +414,11 @@ export class Tokenizer {
 
             value += String.fromCharCode(c);
 
+            // characters outside the BMP are made of two character codes
+            if (toCodePoint(c, this.#reader.peek()) !== c) {
+                value += String.fromCharCode(this.#reader.next());
+            }
+
             if (c === charCodes.CHAR_BACKSLASH) {
 
                 c = this.#reader.next();
@@ -417,7 +447,7 @@ export class Tokenizer {
 
             c = this.#reader.peek();
 
-            if (!isJSON5IdentifierPart(c)) {
+            if (!isJSON5IdentifierPart(toCodePoint(c, this.#reader.peek(2)))) {
                 break;
             }
 
@@ -775,7 +805,7 @@ export class Tokenizer {
                 
             if (knownJSON5TokenTypes.has(ct)) {
                 this.#token = this.#createToken(knownJSON5TokenTypes.get(ct), 1, start);
-            } else if (isJSON5IdentifierStart(c)) {
+            } else if (isJSON5IdentifierStart(toCodePoint(c, this.#reader.peek()))) {
                 const value = this.#readIdentifier(c);
 
                 if (knownJSON5TokenTypes.has(value)) {
@@ -803,7 +833,7 @@ export class Tokenizer {
                     offset: lastCharLoc.offset + 1
                 });
             } else {
-                this.#unexpected(c);
+                this.#unexpected(toCodePoint(c, this.#reader.peek()));
             }
 
         } else {
@@ -834,7 +864,7 @@ export class Tokenizer {
                     offset: lastCharLoc.offset + 1
                 });
             } else {
-                this.#unexpected(c);
+                this.#unexpected(toCodePoint(c, this.#reader.peek()));
             }
         }
         return tt[this.#token.type];

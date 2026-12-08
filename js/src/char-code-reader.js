@@ -140,15 +140,18 @@ export class CharCodeReader {
     }
 
     /**
-     * Peeks at the next character code in the text.
-     * @returns {number} The next character code, or -1 if there are no more characters.
+     * Peeks at an upcoming character code in the text.
+     * @param {number} [distance=1] How many character codes ahead to look.
+     * @returns {number} The character code, or -1 if there are no more characters.
      */
-    peek() {
-        if (this.#offset === this.#text.length - 1) {
+    peek(distance = 1) {
+        const index = this.#offset + distance;
+
+        if (index >= this.#text.length) {
             return -1;
         }
 
-        return this.#text.charCodeAt(this.#offset + 1);
+        return this.#text.charCodeAt(index);
     }
 
     /**
