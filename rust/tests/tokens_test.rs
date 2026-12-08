@@ -429,3 +429,84 @@ fn should_tokenize_array_with_embedded_comment() {
 fn should_panic_incomplete_block_comment() {
     jsonc::tokenize("/* foo ").unwrap();
 }
+
+//-----------------------------------------------------------------------------
+// Multi-byte Character Tests
+//
+// Offsets are UTF-8 byte offsets so they can be used to slice the input.
+// Columns are counted in UTF-16 code units to match the JavaScript package.
+//-----------------------------------------------------------------------------
+
+fn loc(line: usize, column: usize, offset: usize) -> Location {
+    Location {
+        line,
+        column,
+        offset,
+    }
+}
+
+#[test_case("\"café\"", 7, 7 ; "two_byte_char")]
+#[test_case("\"₹100\"", 7, 8 ; "three_byte_char")]
+#[test_case("\"hi🎉\"", 7, 8 ; "four_byte_char")]
+#[test_case("\"héllo ₹100 🎉\"", 16, 20 ; "mixed_chars")]
+fn should_tokenize_string_with_multi_byte_chars(code: &str, end_column: usize, end_offset: usize) {
+    let result = json::tokenize(code).unwrap();
+    assert_eq!(result.len(), 1);
+    assert_eq!(result[0].kind, TokenKind::String);
+    assert_eq!(result[0].loc.start, loc(1, 1, 0));
+    assert_eq!(result[0].loc.end, loc(1, end_column, end_offset));
+    assert_eq!(
+        &code[result[0].loc.start.offset..result[0].loc.end.offset],
+        code
+    );
+}
+
+#[test]
+fn should_tokenize_tokens_after_multi_byte_string() {
+    let code = "{\"Café\":\"Malé\"}";
+    let result = json::tokenize(code).unwrap();
+    let texts: Vec<&str> = result
+        .iter()
+        .map(|t| &code[t.loc.start.offset..t.loc.end.offset])
+        .collect();
+
+    assert_eq!(texts, vec!["{", "\"Café\"", ":", "\"Malé\"", "}"]);
+    assert_eq!(result[2].loc.start, loc(1, 8, 8));
+    assert_eq!(result[4].loc.end, loc(1, 16, 17));
+}
+
+#[test]
+fn should_tokenize_line_comment_with_multi_byte_chars() {
+    let code = "// 🎉 é\n\"x\"";
+    let result = jsonc::tokenize(code).unwrap();
+    assert_eq!(result[0].kind, TokenKind::LineComment);
+    assert_eq!(result[0].loc.start, loc(1, 1, 0));
+    assert_eq!(result[0].loc.end, loc(1, 8, 10));
+    assert_eq!(&code[result[0].loc.start.offset..result[0].loc.end.offset], "// 🎉 é");
+
+    assert_eq!(result[1].kind, TokenKind::String);
+    assert_eq!(result[1].loc.start, loc(2, 1, 11));
+    assert_eq!(result[1].loc.end, loc(2, 4, 14));
+    assert_eq!(&code[result[1].loc.start.offset..result[1].loc.end.offset], "\"x\"");
+}
+
+#[test]
+fn should_tokenize_block_comment_with_multi_byte_chars() {
+    let code = "/* 🎉\né */\"x\"";
+    let result = jsonc::tokenize(code).unwrap();
+    assert_eq!(result[0].kind, TokenKind::BlockComment);
+    assert_eq!(result[0].loc.start, loc(1, 1, 0));
+    assert_eq!(result[0].loc.end, loc(2, 5, 13));
+    assert_eq!(&code[result[0].loc.start.offset..result[0].loc.end.offset], "/* 🎉\né */");
+
+    assert_eq!(result[1].kind, TokenKind::String);
+    assert_eq!(result[1].loc.start, loc(2, 5, 13));
+    assert_eq!(result[1].loc.end, loc(2, 8, 16));
+    assert_eq!(&code[result[1].loc.start.offset..result[1].loc.end.offset], "\"x\"");
+}
+
+#[test]
+#[should_panic(expected = "Unexpected end of input found. (1:6)")]
+fn should_report_utf16_column_for_incomplete_multi_byte_string() {
+    json::tokenize("\"a🎉b").unwrap();
+}

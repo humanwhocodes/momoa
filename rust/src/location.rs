@@ -4,7 +4,12 @@ use serde::{Deserialize, Serialize};
 // Location
 //-----------------------------------------------------------------------------
 
-/// Represents the line, column, and character offset in text.
+/// Represents the line, column, and offset in text.
+///
+/// The `line` and `column` are 1-based. The `column` is counted in UTF-16
+/// code units so that it matches the JavaScript implementation. The `offset`
+/// is a 0-based UTF-8 byte offset, so it can be used to slice the original
+/// `&str` (for example, `&text[start.offset..end.offset]`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Location {
     pub line: usize,
@@ -21,6 +26,7 @@ impl Location {
         }
     }
 
+    /// Advances the location by the given number of ASCII characters.
     pub(crate) fn advance(&self, char_count: usize) -> Location {
         Location {
             line: self.line,
@@ -29,11 +35,12 @@ impl Location {
         }
     }
 
-    pub(crate) fn advance_and_new_line(&self, char_count: usize) -> Location {
+    /// Advances the location past the given character on the same line.
+    pub(crate) fn advance_char(&self, c: char) -> Location {
         Location {
-            line: self.line + 1,
-            column: 1,
-            offset: self.offset + char_count,
+            line: self.line,
+            column: self.column + c.len_utf16(),
+            offset: self.offset + c.len_utf8(),
         }
     }
 

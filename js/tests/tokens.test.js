@@ -735,6 +735,92 @@ describe("tokenize()", () => {
                 ]);
             });
 
+
+            describe("Multi-byte Characters", () => {
+
+                // Offsets and columns are UTF-16 code units, so offsets can be
+                // used with String#slice(). The Rust package uses UTF-8 byte
+                // offsets instead but reports the same lines and columns.
+
+                [
+                    ["\"café\"", 7, 6],
+                    ["\"₹100\"", 7, 6],
+                    ["\"hi🎉\"", 7, 6],
+                    ["\"héllo ₹100 🎉\"", 16, 15]
+                ].forEach(([text, endColumn, endOffset]) => {
+                    it(`should tokenize ${text} with UTF-16 columns and offsets`, () => {
+                        const result = tokenize(text);
+                        assertArrayMatches(result, [
+                            {
+                                type: "String",
+                                loc: {
+                                    start: { line: 1, column: 1, offset: 0 },
+                                    end: { line: 1, column: endColumn, offset: endOffset }
+                                }
+                            }
+                        ]);
+                        expect(text.slice(result[0].loc.start.offset, result[0].loc.end.offset)).to.equal(text);
+                    });
+                });
+
+                it("should tokenize tokens after multi-byte strings", () => {
+                    const text = "{\"Café\":\"Malé\"}";
+                    const result = tokenize(text);
+                    const texts = result.map(token => text.slice(token.loc.start.offset, token.loc.end.offset));
+
+                    expect(texts).to.deep.equal(["{", "\"Café\"", ":", "\"Malé\"", "}"]);
+                    expect(result[2].loc.start).to.deep.equal({ line: 1, column: 8, offset: 7 });
+                    expect(result[4].loc.end).to.deep.equal({ line: 1, column: 16, offset: 15 });
+                });
+
+                it("should tokenize line comments with multi-byte characters", () => {
+                    const text = "// 🎉 é\n\"x\"";
+                    const result = tokenize(text, { mode: "jsonc" });
+                    assertArrayMatches(result, [
+                        {
+                            type: "LineComment",
+                            loc: {
+                                start: { line: 1, column: 1, offset: 0 },
+                                end: { line: 1, column: 8, offset: 7 }
+                            }
+                        },
+                        {
+                            type: "String",
+                            loc: {
+                                start: { line: 2, column: 1, offset: 8 },
+                                end: { line: 2, column: 4, offset: 11 }
+                            }
+                        }
+                    ]);
+                    expect(text.slice(result[0].loc.start.offset, result[0].loc.end.offset)).to.equal("// 🎉 é");
+                });
+
+                it("should tokenize block comments with multi-byte characters", () => {
+                    const text = "/* 🎉\né */\"x\"";
+                    const result = tokenize(text, { mode: "jsonc" });
+                    assertArrayMatches(result, [
+                        {
+                            type: "BlockComment",
+                            loc: {
+                                start: { line: 1, column: 1, offset: 0 },
+                                end: { line: 2, column: 5, offset: 10 }
+                            }
+                        },
+                        {
+                            type: "String",
+                            loc: {
+                                start: { line: 2, column: 5, offset: 10 },
+                                end: { line: 2, column: 8, offset: 13 }
+                            }
+                        }
+                    ]);
+                    expect(text.slice(result[0].loc.start.offset, result[0].loc.end.offset)).to.equal("/* 🎉\né */");
+                });
+
+                it("should report UTF-16 columns for an incomplete multi-byte string", () => {
+                    expect(() => tokenize("\"a🎉b")).to.throw("Unexpected end of input found. (1:6)");
+                });
+            });
         });
     });
 });

@@ -22,7 +22,7 @@ fn get_end_location(text: &str) -> Location {
                 column = 1;
             }
             _ => {
-                column += 1;
+                column += ch.len_utf16();
             }
         }
     }

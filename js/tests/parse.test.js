@@ -384,6 +384,29 @@ describe("parse()", () => {
             });
 
             describe("Strings", () => {
+                it("should parse strings with multi-byte characters", () => {
+                    const text = "{\n  \"Café\": \"Malé\",\n  \"Items\": { \"Espresso\": \"€3\", \"Party\": \"🎉\" }\n}";
+                    const result = parse(text);
+
+                    // offsets and columns are UTF-16 code units
+                    expect(result.loc.end).to.deep.equal({ line: 4, column: 2, offset: text.length });
+
+                    const [first, items] = result.body.members;
+                    expect(first.name.value).to.equal("Café");
+                    expect(first.value.value).to.equal("Malé");
+                    expect(text.slice(first.value.loc.start.offset, first.value.loc.end.offset)).to.equal("\"Malé\"");
+                    expect(first.value.loc.start.column).to.equal(11);
+                    expect(first.value.loc.end.column).to.equal(17);
+
+                    const values = items.value.members.map(member => {
+                        const { loc, value } = member.value;
+                        expect(text.slice(loc.start.offset, loc.end.offset)).to.equal(`"${value}"`);
+                        return value;
+                    });
+
+                    expect(values).to.deep.equal(["€3", "🎉"]);
+                });
+
                 it("should parse escaped control characters in JSON strings", () => {
                     const text = "\"\\u0000\\u0001\\u001F\\n\\r\\t\"";
                     const expected = "\u0000\u0001\u001F\n\r\t";

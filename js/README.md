@@ -136,6 +136,16 @@ The `tokenize()` function accepts a second parameter, which is an options object
 * `mode` (default: `"json"`) - specify the parsing mode. Possible options are `"json"`, `"jsonc"` (JSON with comments), and `"json5"`.
 * `ranges` (default: `false`) - set to `true` if you want each token to also have a `range` property, which is an array containing the start and stop index for the syntax within the source string.
 
+### Locations
+
+Each node and token has a `loc` property with `start` and `end` locations. Each location has these properties:
+
+* `line` - the 1-based line number.
+* `column` - the 1-based column, counted in UTF-16 code units.
+* `offset` - the 0-based offset into the source string, counted in UTF-16 code units, so you can pass it to `String#slice()`.
+
+The `range` values are also UTF-16 code unit offsets. (The Rust crate reports the same lines and columns but uses UTF-8 byte offsets.)
+
 ### Traversing
 
 There are two ways to traverse an AST: iteration and traditional traversal.
