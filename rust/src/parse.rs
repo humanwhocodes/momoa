@@ -9,15 +9,13 @@ use std::collections::HashMap;
 fn get_end_location(text: &str) -> Location {
     let mut line = 1;
     let mut column = 1;
-    
+    let mut last_char = '\0';
+
     for ch in text.chars() {
         match ch {
-            '\n' => {
-                line += 1;
-                column = 1;
-            }
-            '\r' => {
-                // Handle \r\n as a single line ending
+            // \r\n is a single line ending that was counted at the \r
+            '\n' if last_char == '\r' => {}
+            '\n' | '\r' => {
                 line += 1;
                 column = 1;
             }
@@ -25,6 +23,8 @@ fn get_end_location(text: &str) -> Location {
                 column += ch.len_utf16();
             }
         }
+
+        last_char = ch;
     }
     
     Location {
