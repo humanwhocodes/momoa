@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.2.8](https://github.com/humanwhocodes/momoa/compare/momoa-rs-v3.2.7...momoa-rs-v3.2.8) (2026-12-08)
+
+
+### Bug Fixes
+
+* **rust:** handle CR line endings like the JavaScript package ([#287](https://github.com/humanwhocodes/momoa/issues/287)) ([eb57395](https://github.com/humanwhocodes/momoa/commit/eb57395b13bb46ac70ce56e8e567603b1d755fd1))
+* use native string offsets for multi-byte characters ([#284](https://github.com/humanwhocodes/momoa/issues/284)) ([e4a8a90](https://github.com/humanwhocodes/momoa/commit/e4a8a90667a1c1b819804a2f27b8fba7d5259805)), closes [#204](https://github.com/humanwhocodes/momoa/issues/204)
+
 ## [3.2.7](https://github.com/humanwhocodes/momoa/compare/momoa-rs-v3.2.6...momoa-rs-v3.2.7) (2026-12-07)
 
 
