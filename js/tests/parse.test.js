@@ -329,6 +329,19 @@ describe("parse()", () => {
                     expect(result.body.value).to.equal(1);
                 });
 
+                it("should parse unquoted property names with astral characters", () => {
+                    const text = "{ a\u{1D465}b: 1 }";
+                    const expected = json5.parse(text);
+                    const result = parse(text, { mode: "json5", ranges: true });
+                    const name = result.body.members[0].name;
+                    expect(name.name).to.equal(Object.keys(expected)[0]);
+                    expect(name.loc).to.deep.equal({
+                        start: { line: 1, column: 3, offset: 2 },
+                        end: { line: 1, column: 7, offset: 6 }
+                    });
+                    expect(text.slice(...name.range)).to.equal("a\u{1D465}b");
+                });
+
                 it("should unescape unquoted property names", () => {
                     const text = "{ f\\u006fo: 1 }";
                     const expected = json5.parse(text);

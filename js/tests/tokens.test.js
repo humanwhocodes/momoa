@@ -78,7 +78,10 @@ const json5Identifiers = [
     "_foo",
     "f\u00F6\u00F6",
     "ùńîċõďë",
-    "\\u0061\\u0062"
+    "\\u0061\\u0062",
+    "\u{1D465}",
+    "a\u{1D465}b",
+    "\u{1D465}\u{1D466}"
 ];
 
 
@@ -415,6 +418,18 @@ describe("tokenize()", () => {
                             }
                         ]);
                     });
+                });
+
+                it("should throw an error with the full character when an identifier starts with an invalid astral character", () => {
+                    expect(() => {
+                        tokenize("{ 🎉: 1 }", { mode: "json5" });
+                    }).to.throw("Unexpected character '🎉' found. (1:3)");
+                });
+
+                it("should throw an error with the full character when an identifier contains an invalid astral character", () => {
+                    expect(() => {
+                        tokenize("{ a🎉: 1 }", { mode: "json5" });
+                    }).to.throw("Unexpected character '🎉' found. (1:4)");
                 });
 
                 it("should throw an error when a JSON5 identifier starts with a unicode sequence for whitespace", () => {

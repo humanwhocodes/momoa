@@ -55,11 +55,12 @@ export class UnexpectedChar extends ErrorWithLocation {
 
     /**
      * Creates a new instance.
-     * @param {number} unexpected The character that was found.
+     * @param {number} unexpected The character code or code point that was found.
      * @param {Location} loc The location information for the found character.
      */
     constructor(unexpected, loc) {
-        super(`Unexpected character '${ String.fromCharCode(unexpected) }' found.`, loc);
+        const char = unexpected > 0xFFFF ? String.fromCodePoint(unexpected) : String.fromCharCode(unexpected);
+        super(`Unexpected character '${ char }' found.`, loc);
     }
 }
 
