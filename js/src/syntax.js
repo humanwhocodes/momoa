@@ -112,8 +112,6 @@ export const charToEscape = new Map([
 
 export const json5CharToEscape = new Map([
     ...charToEscape,
-    ["\v", "v"],
-    ["\0", "0"],
     ["\u2028", "u2028"],
     ["\u2029", "u2029"]
 ]);
