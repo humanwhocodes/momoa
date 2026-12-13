@@ -342,6 +342,17 @@ describe("parse()", () => {
                     expect(text.slice(...name.range)).to.equal("a\u{1D465}b");
                 });
 
+                ["true", "false", "null"].forEach(keyword => {
+                    it(`should parse \`${keyword}\` as an unquoted property name`, () => {
+                        const text = `{ ${keyword}: 1 }`;
+                        const expected = json5.parse(text);
+                        const result = parse(text, { mode: "json5" });
+                        const name = result.body.members[0].name;
+                        expect(name.type).to.equal("Identifier");
+                        expect(name.name).to.equal(Object.keys(expected)[0]);
+                    });
+                });
+
                 it("should unescape unquoted property names", () => {
                     const text = "{ f\\u006fo: 1 }";
                     const expected = json5.parse(text);
