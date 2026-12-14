@@ -4,8 +4,15 @@ use std::str::Chars;
 
 fn error(it: &mut Peekable<Chars<'_>>, loc: Location) -> MomoaError {
     match it.peek() {
-        Some(&c) => MomoaError::UnexpectedCharacter { c, line: loc.line, column: loc.column },
-        None => MomoaError::UnexpectedEndOfInput { line: loc.line, column: loc.column },
+        Some(&c) => MomoaError::UnexpectedCharacter {
+            c,
+            line: loc.line,
+            column: loc.column,
+        },
+        None => MomoaError::UnexpectedEndOfInput {
+            line: loc.line,
+            column: loc.column,
+        },
     }
 }
 
@@ -23,7 +30,11 @@ fn identifier_part(c: char) -> bool {
     identifier_start(c) || unicode_id_start::is_id_continue(c)
 }
 
-fn hex_digits(it: &mut Peekable<Chars<'_>>, loc: &mut Location, count: usize) -> Result<u32, MomoaError> {
+fn hex_digits(
+    it: &mut Peekable<Chars<'_>>,
+    loc: &mut Location,
+    count: usize,
+) -> Result<u32, MomoaError> {
     let mut value = 0;
     for _ in 0..count {
         match it.peek().and_then(|c| c.to_digit(16)) {
@@ -37,7 +48,10 @@ fn hex_digits(it: &mut Peekable<Chars<'_>>, loc: &mut Location, count: usize) ->
     Ok(value)
 }
 
-pub(crate) fn read_identifier(it: &mut Peekable<Chars<'_>>, start: Location) -> Result<(Location, TokenKind), MomoaError> {
+pub(crate) fn read_identifier(
+    it: &mut Peekable<Chars<'_>>,
+    start: Location,
+) -> Result<(Location, TokenKind), MomoaError> {
     let mut loc = start;
     let mut value = String::new();
     let mut escaped = false;
@@ -53,15 +67,27 @@ pub(crate) fn read_identifier(it: &mut Peekable<Chars<'_>>, start: Location) -> 
             take(it, &mut loc);
             let code = hex_digits(it, &mut loc, 4)?;
             let ch = char::from_u32(code).ok_or(MomoaError::UnexpectedCharacter {
-                c: '\\', line: escape_loc.line, column: escape_loc.column,
+                c: '\\',
+                line: escape_loc.line,
+                column: escape_loc.column,
             })?;
-            if !(if first { identifier_start(ch) } else { identifier_part(ch) }) {
+            if !(if first {
+                identifier_start(ch)
+            } else {
+                identifier_part(ch)
+            }) {
                 return Err(MomoaError::UnexpectedCharacter {
-                    c: ch, line: escape_loc.line, column: escape_loc.column,
+                    c: ch,
+                    line: escape_loc.line,
+                    column: escape_loc.column,
                 });
             }
             ch
-        } else if if first { identifier_start(c) } else { identifier_part(c) } {
+        } else if if first {
+            identifier_start(c)
+        } else {
+            identifier_part(c)
+        } {
             take(it, &mut loc)
         } else {
             break;
@@ -81,7 +107,10 @@ pub(crate) fn read_identifier(it: &mut Peekable<Chars<'_>>, start: Location) -> 
     Ok((loc, kind))
 }
 
-pub(crate) fn read_string(it: &mut Peekable<Chars<'_>>, start: Location) -> Result<Location, MomoaError> {
+pub(crate) fn read_string(
+    it: &mut Peekable<Chars<'_>>,
+    start: Location,
+) -> Result<Location, MomoaError> {
     let mut loc = start;
     let quote = take(it, &mut loc);
     while let Some(&c) = it.peek() {
@@ -119,13 +148,18 @@ pub(crate) fn read_string(it: &mut Peekable<Chars<'_>>, start: Location) -> Resu
                 }
             }
             '1'..='9' => return Err(error(it, loc)),
-            _ => { take(it, &mut loc); }
+            _ => {
+                take(it, &mut loc);
+            }
         }
     }
     Err(error(it, loc))
 }
 
-pub(crate) fn read_number(it: &mut Peekable<Chars<'_>>, start: Location) -> Result<Location, MomoaError> {
+pub(crate) fn read_number(
+    it: &mut Peekable<Chars<'_>>,
+    start: Location,
+) -> Result<Location, MomoaError> {
     let mut loc = start;
     if matches!(it.peek(), Some('+' | '-')) {
         take(it, &mut loc);
@@ -134,7 +168,11 @@ pub(crate) fn read_number(it: &mut Peekable<Chars<'_>>, start: Location) -> Resu
             if kind == TokenKind::Number {
                 return Ok(end);
             }
-            return Err(MomoaError::UnexpectedCharacter { c: 'I', line: loc.line, column: loc.column });
+            return Err(MomoaError::UnexpectedCharacter {
+                c: 'I',
+                line: loc.line,
+                column: loc.column,
+            });
         }
     }
     let mut integer = false;
@@ -189,7 +227,10 @@ pub(crate) fn read_number(it: &mut Peekable<Chars<'_>>, start: Location) -> Resu
 }
 
 fn number_end(it: &mut Peekable<Chars<'_>>, loc: Location) -> Result<Location, MomoaError> {
-    if it.peek().is_some_and(|&c| identifier_start(c) || c == '\\' || c.is_ascii_digit() || c == '.') {
+    if it
+        .peek()
+        .is_some_and(|&c| identifier_start(c) || c == '\\' || c.is_ascii_digit() || c == '.')
+    {
         Err(error(it, loc))
     } else {
         Ok(loc)
