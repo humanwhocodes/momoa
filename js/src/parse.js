@@ -393,7 +393,7 @@ export function parse(text, options) {
         const parts = { loc, ...range };
 
         // Check for NaN or Infinity
-        if (token.type !== "Identifier") {
+        if (token.type === "Number") {
 
             let sign = "";
 
@@ -440,7 +440,8 @@ export function parse(text, options) {
     function parseProperty(tokenType) {
 
         if (json5) {
-            assertTokenTypes(tokenType, [tt.String, tt.Identifier, tt.Number]);
+            // `true`, `false`, and `null` are valid unquoted property names in JSON5
+            assertTokenTypes(tokenType, [tt.String, tt.Identifier, tt.Number, tt.Boolean, tt.Null]);
         } else {
             assertTokenType(tokenType, tt.String);
         }
