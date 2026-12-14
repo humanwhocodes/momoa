@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.3.16](https://github.com/humanwhocodes/momoa/compare/momoa-js-v3.3.15...momoa-js-v3.3.16) (2026-12-14)
+
+
+### Bug Fixes
+
+* **js:** allow true, false, and null as JSON5 property names ([#294](https://github.com/humanwhocodes/momoa/issues/294)) ([60616b2](https://github.com/humanwhocodes/momoa/commit/60616b24e145b35ef24e998ab2a2335a1f34f854))
+* **js:** print NUL and vertical tab using valid JSON escapes ([#291](https://github.com/humanwhocodes/momoa/issues/291)) ([c482fbe](https://github.com/humanwhocodes/momoa/commit/c482fbe32a340d520f9f89d5391b06e568efe5c5))
+
 ## [3.3.15](https://github.com/humanwhocodes/momoa/compare/momoa-js-v3.3.14...momoa-js-v3.3.15) (2026-12-08)
 
 
