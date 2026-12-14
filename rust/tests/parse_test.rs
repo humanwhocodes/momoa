@@ -4,6 +4,7 @@ use glob::glob;
 use momoa::ast::*;
 use momoa::json;
 use momoa::jsonc;
+use momoa::json5;
 use momoa::{Location, LocationRange, MomoaError};
 use test_case::test_case;
 
@@ -579,14 +580,11 @@ fn should_parse_json_files() {
                 let file_name = path.to_string_lossy();
                 let allow_trailing_commas = file_name.contains("trailing-comma");
 
-                // skip JSON5 for now
-                if file_name.ends_with("json5.txt") {
-                    continue;
-                }
-
                 let static_doc: Node = serde_json::from_str(&parts[1].trim()).expect(&file_name);
 
-                let doc = if file_name.ends_with("jsonc.txt") {
+                let doc = if file_name.ends_with("json5.txt") {
+                    json5::parse(parts[0]).unwrap()
+                } else if file_name.ends_with("jsonc.txt") {
                     if allow_trailing_commas {
                         jsonc::parse_with_trailing_commas(parts[0]).unwrap()
                     } else {
