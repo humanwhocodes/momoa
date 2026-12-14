@@ -82,6 +82,14 @@ describe("print()", () => {
 
             describe("JSON data", () => {
 
+                it("should preserve control characters with valid JSON escapes", () => {
+                    const value = { "\u0000key": ["a\u00001", "b\u000Bc"] };
+                    const result = print(parse(JSON.stringify(value)));
+
+                    expect(JSON.parse(result)).to.deep.equal(value);
+                    expect(JSON.parse(print(parse(result)))).to.deep.equal(value);
+                });
+
                 for (const value of data) {
 
                     it(`should print ${value} the same as JSON.stringify() when called with no indent`, () => {
