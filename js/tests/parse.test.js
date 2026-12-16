@@ -9,7 +9,6 @@
 //-----------------------------------------------------------------------------
 
 import * as momoa_esm from "../dist/momoa.js";
-import momoa_cjs from "../dist/momoa.cjs";
 import fs from "fs";
 import path from "path";
 import { expect } from "chai";
@@ -20,7 +19,6 @@ import json5 from "json5";
 //-----------------------------------------------------------------------------
 
 const pkgs = {
-    cjs: momoa_cjs,
     esm: momoa_esm,
 };
 
