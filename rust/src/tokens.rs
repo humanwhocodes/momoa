@@ -1,5 +1,6 @@
 use crate::errors::MomoaError;
 use crate::location::*;
+use crate::json5_readers;
 use crate::readers::*;
 use crate::Mode;
 use serde::Deserialize;
@@ -25,6 +26,7 @@ pub enum TokenKind {
     Number,
     String,
     Null,
+    Identifier,
     LineComment,
     BlockComment,
 }
@@ -80,6 +82,24 @@ impl<'a> Iterator for Tokens<'a> {
 
         while let Some(&c) = it.peek() {
             let cursor = self.cursor;
+
+            if self.mode == Mode::Json5 {
+                let result = if c == '\\' || json5_readers::identifier_start(c) {
+                    Some(json5_readers::read_identifier(it, cursor))
+                } else if matches!(c, '+' | '-' | '.' | '0'..='9') {
+                    Some(json5_readers::read_number(it, cursor).map(|end| (end, TokenKind::Number)))
+                } else if c == '"' || c == '\'' {
+                    Some(json5_readers::read_string(it, cursor).map(|end| (end, TokenKind::String)))
+                } else {
+                    None
+                };
+                if let Some(result) = result {
+                    return Some(result.map(|(end, kind)| {
+                        self.cursor = end;
+                        Token { kind, loc: LocationRange { start: cursor, end } }
+                    }));
+                }
+            }
 
             match c {
                 '-' | '0'..='9' => {
@@ -199,7 +219,7 @@ impl<'a> Iterator for Tokens<'a> {
                 }
 
                 // comments
-                '/' if self.mode == Mode::Jsonc => {
+                '/' if self.mode != Mode::Json => {
                     it.next();
 
                     // check the next character
@@ -255,6 +275,13 @@ impl<'a> Iterator for Tokens<'a> {
                 // whitespace
                 ' ' | '\t' => {
                     self.cursor = self.cursor.advance(1);
+                    it.next();
+                }
+                c if self.mode == Mode::Json5 && matches!(c,
+                    '\u{000b}' | '\u{000c}' | '\u{00a0}' | '\u{1680}' |
+                    '\u{2000}'..='\u{200a}' | '\u{2028}' | '\u{2029}' |
+                    '\u{202f}' | '\u{205f}' | '\u{3000}' | '\u{feff}') => {
+                    self.cursor = self.cursor.advance_char(c);
                     it.next();
                 }
 

@@ -51,6 +51,7 @@ dependencies = [
  "serde_json",
  "test-case",
  "thiserror",
+ "unicode-id-start",
  "wasm-bindgen",
 ]
 
@@ -195,6 +196,12 @@ dependencies = [
  "quote",
  "syn",
 ]
+
+[[package]]
+name = "unicode-id-start"
+version = "1.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0825d2e09dcae814a4273c1e1435979d414ede25b2ee235b1545da6682483765"
 
 [[package]]
 name = "unicode-ident"
