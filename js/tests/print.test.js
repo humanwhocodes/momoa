@@ -35,7 +35,10 @@ const data = [
     ["a", "b", "c", "d"],
     [1, 2, 3, 4],
     { items: [1, 2, 3], name: "foo", flag: false },
-    [{ name: "foo", "a b": "c", found: true }, 2, false]
+    [{ name: "foo", "a b": "c", found: true }, 2, false],
+    [],
+    {},
+    { a: [], b: {} }
 ];
 
 const json5Data = [
