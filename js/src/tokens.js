@@ -194,10 +194,6 @@ function isJSON5IdentifierStart(c) {
         return true;
     }
 
-    if (c === 0x200C || c === 0x200D) {
-        return true;
-    }
-
     // -1 means the end of the input
     if (c < 0) {
         return false;
@@ -214,8 +210,8 @@ function isJSON5IdentifierStart(c) {
  */
 function isJSON5IdentifierPart(c) {
 
-    // fast path for simple cases
-    if (isJSON5IdentifierStart(c) || isDigit(c)) {
+    // fast path for simple cases; ZWNJ and ZWJ are IdentifierPart only
+    if (c === 0x200C || c === 0x200D || isJSON5IdentifierStart(c) || isDigit(c)) {
         return true;
     }
 
