@@ -300,6 +300,22 @@ describe("parse()", () => {
                     expect(result).to.be.an("object");
                 });
 
+                ["{\u200C: 1}", "{\u200D: 1}"].forEach(text => {
+                    it(`should reject ZWNJ/ZWJ as the first identifier character in ${JSON.stringify(text)}`, () => {
+                        expect(() => parse(text, { mode: "json5" })).to.throw(/Unexpected character/);
+                    });
+                });
+
+                it("should allow ZWNJ/ZWJ inside a json5 identifier", () => {
+                    const text = "{ a\u200Cb: 1, c\u200Dd: 2 }";
+                    const result = parse(text, { mode: "json5" });
+
+                    expect(result.body.members.map(member => member.name.name)).to.deep.equal([
+                        "a\u200Cb",
+                        "c\u200Dd"
+                    ]);
+                });
+
                 it("should parse a negative hex number correctly", () => {
                     const text = "-0x1";
                     const result = parse(text, { mode: "json5" });
