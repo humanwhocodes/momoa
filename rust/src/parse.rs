@@ -3,7 +3,56 @@ use crate::errors::MomoaError;
 use crate::location::*;
 use crate::tokens::*;
 use crate::Mode;
-use std::collections::HashMap;
+
+fn decode_string(text: &str) -> String {
+    let mut result = String::new();
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            result.push(c);
+            continue;
+        }
+        match chars.next().unwrap() {
+            kind @ ('u' | 'x') => {
+                let mut code = 0;
+                for _ in 0..if kind == 'u' { 4 } else { 2 } {
+                    code = code * 16 + chars.next().unwrap().to_digit(16).unwrap();
+                }
+                if (0xd800..=0xdbff).contains(&code) {
+                    let mut lookahead = chars.clone();
+                    if lookahead.next() == Some('\\') && lookahead.next() == Some('u') {
+                        let mut low = 0;
+                        let mut valid = true;
+                        for _ in 0..4 {
+                            if let Some(digit) = lookahead.next().and_then(|c| c.to_digit(16)) {
+                                low = low * 16 + digit;
+                            } else {
+                                valid = false;
+                                break;
+                            }
+                        }
+                        if valid && (0xdc00..=0xdfff).contains(&low) {
+                            code = 0x10000 + ((code - 0xd800) << 10) + low - 0xdc00;
+                            chars = lookahead;
+                        }
+                    }
+                }
+                result.push(char::from_u32(code).unwrap_or(char::REPLACEMENT_CHARACTER));
+            }
+            'b' => result.push('\u{0008}'),
+            'f' => result.push('\u{000c}'),
+            'n' => result.push('\n'),
+            'r' => result.push('\r'),
+            't' => result.push('\t'),
+            'v' => result.push('\u{000b}'),
+            '0' => result.push('\0'),
+            '\r' => { if chars.peek() == Some(&'\n') { chars.next(); } }
+            '\n' | '\u{2028}' | '\u{2029}' => {}
+            c => result.push(c),
+        }
+    }
+    result
+}
 
 /// Calculates the location at the end of the given text.
 fn get_end_location(text: &str) -> Location {
@@ -60,6 +109,7 @@ struct Parser<'a> {
     tokens: Vec<Token>,
     peeked: Option<Token>,
     options: ParserOptions,
+    mode: Mode,
 }
 
 impl<'a> Parser<'a> {
@@ -74,7 +124,12 @@ impl<'a> Parser<'a> {
                 offset: 0,
             },
             peeked: None,
-            options: options.unwrap_or_default(),
+            options: if mode == Mode::Json5 {
+                ParserOptions { allow_trailing_commas: true }
+            } else {
+                options.unwrap_or_default()
+            },
+            mode,
         }
     }
 
@@ -89,6 +144,8 @@ impl<'a> Parser<'a> {
             Node::Null(n) => n.loc,
             Node::Object(o) => o.loc,
             Node::String(s) => s.loc,
+            Node::Identifier(i) => i.loc,
+            Node::Infinity(n) | Node::NaN(n) => n.loc,
         }
     }
 
@@ -100,14 +157,8 @@ impl<'a> Parser<'a> {
          * For regular JSON, there should be no further tokens; JSONC may have
          * comments after the body.
          */
-        while let Some(token_result) = self.next_token() {
+        if let Some(token_result) = self.peek_token() {
             return Err(match token_result {
-                Ok(token)
-                    if token.kind == TokenKind::LineComment
-                        || token.kind == TokenKind::BlockComment =>
-                {
-                    continue
-                }
                 Ok(token) => MomoaError::UnexpectedToken {
                     unexpected: token.kind,
                     line: token.loc.start.line,
@@ -145,7 +196,9 @@ impl<'a> Parser<'a> {
                     TokenKind::Number => return self.parse_number(),
                     TokenKind::Null => return self.parse_null(),
                     TokenKind::String => return self.parse_string(),
-                    _ => panic!("Not implemented"),
+                    _ => return Err(MomoaError::UnexpectedToken {
+                        unexpected: token.kind, line: token.loc.start.line, column: token.loc.start.column,
+                    }),
                 },
                 Err(error) => return Err(error),
             }
@@ -237,10 +290,11 @@ impl<'a> Parser<'a> {
     /// `kind`.
     fn must_match(&mut self, kind: TokenKind) -> Result<Token, MomoaError> {
         // check if there is a token first
-        if let Some(next_token_result) = self.next_token() {
-            let next_token = next_token_result.unwrap();
+        if let Some(next_token_result) = self.peek_token() {
+            let next_token = next_token_result?;
 
             if next_token.kind == kind {
+                self.eat_token();
                 self.loc = next_token.loc.start;
                 self.tokens.push(next_token);
 
@@ -278,7 +332,18 @@ impl<'a> Parser<'a> {
     fn parse_number(&mut self) -> Result<Node, MomoaError> {
         let token = self.must_match(TokenKind::Number)?;
         let text = self.get_text(token.loc.start.offset, token.loc.end.offset);
-        let value = text.parse::<f64>().unwrap();
+        let unsigned = text.trim_start_matches(['+', '-']);
+        if self.mode == Mode::Json5 && (unsigned == "Infinity" || unsigned == "NaN") {
+            let sign = if text.starts_with('+') { "+" } else if text.starts_with('-') { "-" } else { "" };
+            let node = Box::new(SignedNode { sign: sign.to_string(), loc: token.loc });
+            return Ok(if unsigned == "NaN" { Node::NaN(node) } else { Node::Infinity(node) });
+        }
+        let value = if let Some(hex) = unsigned.strip_prefix("0x").or_else(|| unsigned.strip_prefix("0X")) {
+            let value = hex.chars().fold(0.0, |acc, c| acc * 16.0 + c.to_digit(16).unwrap() as f64);
+            if text.starts_with('-') { -value } else { value }
+        } else {
+            text.parse::<f64>().unwrap()
+        };
 
         return Ok(Node::Number(Box::new(ValueNode {
             value,
@@ -296,76 +361,21 @@ impl<'a> Parser<'a> {
         let token = self.must_match(TokenKind::String)?;
         let text = self.get_text(token.loc.start.offset, token.loc.end.offset);
 
-        // TODO: Find a way to move this elsewhere
-        // for easier lookup of token kinds for characters
-        let escaped_chars: HashMap<&char, char> = HashMap::from([
-            (&'"', '"'),
-            (&'\\', '\\'),
-            (&'/', '/'),
-            (&'b', '\u{0008}'),
-            (&'f', '\u{000c}'),
-            (&'n', '\n'),
-            (&'r', '\r'),
-            (&'t', '\t'),
-        ]);
-
-        /*
-         * Because we are building up a string, we want to avoid unnecessary
-         * reallocations as data is added. So we create a string with an initial
-         * capacity of the length of the text minus 2 (for the two quote
-         * characters), which will always be enough room to represent the string
-         * value.
-         */
-        let mut value = String::with_capacity(text.len() - 2);
-
-        /*
-         * We need to build up a string from the characters because we need to
-         * interpret certain escape characters that may occur inside the string
-         * like \t and \n. We know that all escape sequences are valid because
-         * the tokenizer would have already thrown an error otherwise.
-         */
-        let mut it = text.trim_matches('"').chars();
-        while let Some(c) = &it.next() {
-            match c {
-                '\\' => {
-                    // will never be false, just need to grab the character
-                    if let Some(nc) = &it.next() {
-                        match nc {
-                            // read hexadecimals
-                            'u' => {
-                                let mut hex_sequence = String::with_capacity(4);
-
-                                for _ in 0..4 {
-                                    match &it.next() {
-                                        Some(hex_digit) => hex_sequence.push(*hex_digit),
-                                        _ => panic!("Should never reach here."),
-                                    }
-                                }
-
-                                let char_code =
-                                    u32::from_str_radix(hex_sequence.as_str(), 16).unwrap();
-
-                                // actually safe because we can't have an invalid hex sequence at this point
-                                let unicode_char = unsafe { char::from_u32_unchecked(char_code) };
-                                value.push_str(format!("{}", unicode_char).as_str());
-                            }
-                            c => match escaped_chars.get(c) {
-                                Some(nc) => value.push(*nc),
-                                _ => {}
-                            },
-                        }
-                    }
-                }
-                c => {
-                    value.push(*c);
-                }
-            }
-        }
+        let value = decode_string(&text[1..text.len() - 1]);
 
         return Ok(Node::String(Box::new(ValueNode {
             value,
             loc: token.loc,
         })));
+    }
+
+    fn parse_identifier(&mut self, token: Token) -> Result<Node, MomoaError> {
+        self.must_match(token.kind)?;
+        let text = self.get_text(token.loc.start.offset, token.loc.end.offset);
+        Ok(Node::Identifier(Box::new(IdentifierNode {
+            name: decode_string(text),
+            loc: token.loc,
+        })))
     }
 
     /// Parses arrays in the format of [value, value].
@@ -412,8 +422,11 @@ impl<'a> Parser<'a> {
             }
 
             // only a comma or right bracket is valid here
-            comma_dangle = self.maybe_match(TokenKind::Comma).is_some();
-            if !comma_dangle && !self.options.allow_trailing_commas {
+            comma_dangle = match self.maybe_match(TokenKind::Comma) {
+                Some(result) => { result?; true }
+                None => false,
+            };
+            if !comma_dangle {
                 break;
             }
         }
@@ -459,9 +472,14 @@ impl<'a> Parser<'a> {
 
                     break;
                 }
-                Ok(_) => {
+                Ok(token) => {
                     // name: value
-                    let name = self.parse_string()?;
+                    let name = if self.mode == Mode::Json5 && matches!(token.kind, TokenKind::Identifier | TokenKind::Boolean | TokenKind::Null | TokenKind::Number)
+                        && (token.kind != TokenKind::Number || matches!(self.get_text(token.loc.start.offset, token.loc.end.offset), "Infinity" | "NaN")) {
+                        self.parse_identifier(token)?
+                    } else {
+                        self.parse_string()?
+                    };
                     self.must_match(TokenKind::Colon)?;
                     let value = self.parse_value()?;
 
@@ -478,8 +496,11 @@ impl<'a> Parser<'a> {
             }
 
             // only a comma or right bracket is valid here
-            comma_dangle = self.maybe_match(TokenKind::Comma).is_some();
-            if !comma_dangle && !self.options.allow_trailing_commas {
+            comma_dangle = match self.maybe_match(TokenKind::Comma) {
+                Some(result) => { result?; true }
+                None => false,
+            };
+            if !comma_dangle {
                 break;
             }
         }
