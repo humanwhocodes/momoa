@@ -11,7 +11,6 @@ import Benchmark from "benchmark";
 import benchmarks from "beautify-benchmark";
 import fs from "node:fs";
 import * as momoa_esm from "../dist/momoa.js";
-import momoa_cjs from "../dist/momoa.cjs";
 import parse2 from "json-to-ast";
 import parse3 from "./json-parse.cjs";
 // const parse2 = require("json-to-ast");
@@ -31,10 +30,7 @@ const suite = new Benchmark.Suite();
 
 // add tests
 suite
-.add("Momoa JS", () => {
-    momoa_cjs.parse(vuePkgLock);
-})
-.add("Momoa WASM", () => {
+.add("Momoa", () => {
     momoa_esm.parse(vuePkgLock);
 })
 .add("json-to-ast", () => {
