@@ -737,7 +737,7 @@ export class Tokenizer {
                 this.#reader.next();
                 length += 1;
                 c = this.#reader.peek();
-            } while (c > -1 && c !== charCodes.CHAR_RETURN && c !== charCodes.CHAR_NEWLINE);
+            } while (c > -1 && c !== charCodes.CHAR_RETURN && c !== charCodes.CHAR_NEWLINE && !this.#isJSON5LineTerminator(c));
 
             return { length, multiline: false };
         }

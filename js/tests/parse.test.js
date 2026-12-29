@@ -300,6 +300,16 @@ describe("parse()", () => {
                     expect(result).to.be.an("object");
                 });
 
+                [
+                    ["U+2028", "\u2028"],
+                    ["U+2029", "\u2029"]
+                ].forEach(([label, separator]) => {
+                    it(`should parse a number after a line comment ending at ${label}`, () => {
+                        const result = parse(`// foo${separator}5`, { mode: "json5" });
+                        expect(result.body.value).to.equal(5);
+                    });
+                });
+
                 it("should parse a negative hex number correctly", () => {
                     const text = "-0x1";
                     const result = parse(text, { mode: "json5" });
