@@ -434,10 +434,13 @@ export class Tokenizer {
                 // check for a valid character code
                 const charCode = parseInt(hexDigits, 16);
 
-                if (value.length === 2 && !isJSON5IdentifierStart(charCode)) {
+                // a raw backslash starts an escape, but an escaped one is never valid
+                const isBackslash = charCode === charCodes.CHAR_BACKSLASH;
+
+                if (value.length === 2 && (isBackslash || !isJSON5IdentifierStart(charCode))) {
                     const loc = this.#reader.locate();
                     this.#unexpected(charCodes.CHAR_BACKSLASH, { line: loc.line, column: loc.column - 5, offset: loc.offset - 5 });
-                } else if (!isJSON5IdentifierPart(charCode)) {
+                } else if (isBackslash || !isJSON5IdentifierPart(charCode)) {
                     const loc = this.#reader.locate();
                     this.#unexpected(charCode, { line: loc.line, column: loc.column - 5, offset: loc.offset - 5 });
                 }
