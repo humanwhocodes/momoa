@@ -438,6 +438,18 @@ describe("tokenize()", () => {
                     }).to.throw("Unexpected character '\\' found. (1:1)");
                 });
 
+                it("should throw an error when a JSON5 identifier starts with a unicode sequence for a backslash", () => {
+                    expect(() => {
+                        tokenize("\\u005cfoo", { mode: "json5" });
+                    }).to.throw("Unexpected character '\\' found. (1:1)");
+                });
+
+                it("should throw an error when a JSON5 identifier contains a unicode sequence for a backslash", () => {
+                    expect(() => {
+                        tokenize("{ foo\\u005Cbar: 1 }", { mode: "json5" });
+                    }).to.throw("Unexpected character '\\' found. (1:6)");
+                });
+
                 it("should throw an error when a JSON5 identifier contains a unicode sequence for whitespace", () => {
                     expect(() => {
                         tokenize("{ foo\\u0020bar: 1 }", { mode: "json5" });
