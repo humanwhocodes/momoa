@@ -203,6 +203,24 @@ describe("parse()", () => {
                         });
                     });
 
+                    [
+                        ["\"\\1\"", "1", 3],
+                        ["\"\\9\"", "9", 3],
+                        ["'a\\5'", "5", 4],
+                        ["\"\\00\"", "0", 3],
+                        ["\"\\01\"", "0", 3]
+                    ].forEach(([text, digit, column]) => {
+                        it(`should throw an error for an invalid digit escape: ${text}`, () => {
+                            expect(() => parse(text, { mode: "json5" }))
+                                .to.throw(`Unexpected character '${digit}' found. (1:${column})`);
+                        });
+                    });
+
+                    it("should parse a NUL escape that isn't followed by a digit", () => {
+                        const result = parse("'\\0a\\0\\x31'", { mode: "json5" });
+                        expect(result.body.value).to.equal("\0a\x001");
+                    });
+
                     it("should reject digitless leading decimals", () => {
                         [".", ".e1", "-.", "+.", "-.e1", "+.e1"].forEach(text => {
                             expect(() => parse(text, { mode: "json5" }), text)
