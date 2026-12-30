@@ -326,6 +326,13 @@ describe("parse()", () => {
                     ]);
                 });
 
+                ["0x1.", "0x1.5", "0xF.0", "+0x1.5", "-0x1.5", "[0x1.5]"].forEach(text => {
+                    it(`should throw an error when a hex number has a decimal point: ${text}`, () => {
+                        expect(() => parse(text, { mode: "json5" }))
+                            .to.throw(`Unexpected character '.' found. (1:${text.indexOf(".") + 1})`);
+                    });
+                });
+
                 it("should parse a negative hex number correctly", () => {
                     const text = "-0x1";
                     const result = parse(text, { mode: "json5" });

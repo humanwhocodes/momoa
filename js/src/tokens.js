@@ -610,6 +610,12 @@ export class Tokenizer {
                     c = this.#reader.peek();
                 } while (isHexDigit(c));
 
+                // a hex number is always an integer
+                if (c === charCodes.CHAR_DOT) {
+                    this.#reader.next();
+                    this.#unexpected(c);
+                }
+
             } else if (isDigit(c)) {
                 this.#unexpected(c);
             }
