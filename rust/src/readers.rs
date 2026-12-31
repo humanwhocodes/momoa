@@ -1,5 +1,6 @@
 use crate::errors::MomoaError;
 use crate::location::*;
+use crate::Mode;
 use std::iter::Peekable;
 
 pub(crate) fn read_keyword<T: Iterator<Item = char>>(
@@ -305,6 +306,7 @@ pub(crate) fn read_number<T: Iterator<Item = char>>(
 pub(crate) fn read_line_comment<T: Iterator<Item = char>>(
     it: &mut Peekable<T>,
     cursor: &Location,
+    mode: Mode,
 ) -> Result<Location, MomoaError> {
     // the // was read outside of this function
     let mut end = cursor.advance(2);
@@ -312,6 +314,10 @@ pub(crate) fn read_line_comment<T: Iterator<Item = char>>(
     while let Some(&c) = it.peek() {
         match c {
             '\n' | '\r' => {
+                break;
+            }
+            // JSON5 has two additional line terminators
+            '\u{2028}' | '\u{2029}' if mode == Mode::Json5 => {
                 break;
             }
             _ => {

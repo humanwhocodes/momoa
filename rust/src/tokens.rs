@@ -226,7 +226,7 @@ impl<'a> Iterator for Tokens<'a> {
                     match it.peek() {
                         Some('/') => {
                             it.next();
-                            let read_result = read_line_comment(it, &cursor);
+                            let read_result = read_line_comment(it, &cursor, self.mode);
                             if read_result.is_err() {
                                 return Some(Err(read_result.err().unwrap()));
                             }

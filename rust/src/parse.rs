@@ -54,6 +54,25 @@ fn decode_string(text: &str) -> String {
     result
 }
 
+/// Converts hexadecimal digits of any length into the nearest `f64`.
+fn hex_to_f64(digits: &str) -> f64 {
+    let mut mantissa: u64 = 0;
+    let mut exponent = 0;
+
+    for digit in digits.chars().map(|c| c.to_digit(16).unwrap() as u64) {
+        if mantissa >> 60 == 0 {
+            mantissa = mantissa << 4 | digit;
+        } else {
+            // Out of room, so only track whether any dropped digit was nonzero.
+            // That way the value is rounded just once, in the cast below.
+            mantissa |= (digit != 0) as u64;
+            exponent += 4;
+        }
+    }
+
+    mantissa as f64 * 2f64.powi(exponent)
+}
+
 /// Calculates the location at the end of the given text.
 fn get_end_location(text: &str) -> Location {
     let mut line = 1;
@@ -339,7 +358,7 @@ impl<'a> Parser<'a> {
             return Ok(if unsigned == "NaN" { Node::NaN(node) } else { Node::Infinity(node) });
         }
         let value = if let Some(hex) = unsigned.strip_prefix("0x").or_else(|| unsigned.strip_prefix("0X")) {
-            let value = hex.chars().fold(0.0, |acc, c| acc * 16.0 + c.to_digit(16).unwrap() as f64);
+            let value = hex_to_f64(hex);
             if text.starts_with('-') { -value } else { value }
         } else {
             text.parse::<f64>().unwrap()

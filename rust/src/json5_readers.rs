@@ -23,11 +23,14 @@ fn take(it: &mut Peekable<Chars<'_>>, loc: &mut Location) -> char {
 }
 
 pub(crate) fn identifier_start(c: char) -> bool {
-    matches!(c, '$' | '_' | '\u{200c}' | '\u{200d}') || unicode_id_start::is_id_start(c)
+    matches!(c, '$' | '_') || unicode_id_start::is_id_start(c)
 }
 
 fn identifier_part(c: char) -> bool {
-    identifier_start(c) || unicode_id_start::is_id_continue(c)
+    // ZWNJ and ZWJ are valid anywhere except as the first character
+    matches!(c, '\u{200c}' | '\u{200d}')
+        || identifier_start(c)
+        || unicode_id_start::is_id_continue(c)
 }
 
 fn hex_digits(
@@ -163,13 +166,13 @@ pub(crate) fn read_number(
     let mut loc = start;
     if matches!(it.peek(), Some('+' | '-')) {
         take(it, &mut loc);
-        if matches!(it.peek(), Some('I' | 'N')) {
+        if let Some(&c @ ('I' | 'N')) = it.peek() {
             let (end, kind) = read_identifier(it, loc)?;
             if kind == TokenKind::Number {
                 return Ok(end);
             }
             return Err(MomoaError::UnexpectedCharacter {
-                c: 'I',
+                c,
                 line: loc.line,
                 column: loc.column,
             });

@@ -156,3 +156,64 @@ fn decodes_unicode_surrogate_pairs_and_escaped_quotes() {
     };
     assert_eq!(value.value, "😀");
 }
+
+#[test]
+fn allows_joiners_only_after_the_first_identifier_character() {
+    for text in ["{a\u{200c}b:1}", "{a\u{200d}:1}", "{a\\u200d:1}"] {
+        assert!(json5::parse(text).is_ok(), "{text:?}");
+    }
+    for text in [
+        "{\u{200c}a:1}",
+        "{\u{200d}a:1}",
+        "{\\u200ca:1}",
+        "{\\u200da:1}",
+        "{a\\u005c:1}",
+    ] {
+        assert!(json5::parse(text).is_err(), "{text:?}");
+    }
+}
+
+#[test]
+fn terminates_line_comments_at_json5_line_terminators() {
+    for terminator in ["\n", "\r", "\r\n", "\u{2028}", "\u{2029}"] {
+        let text = format!("// comment{terminator}1");
+        let tokens = json5::tokenize(&text).unwrap();
+        assert_eq!(tokens.len(), 2, "{text:?}");
+        assert_eq!(tokens[0].loc.end.offset, 10, "{text:?}");
+        assert_eq!(tokens[1].kind, TokenKind::Number, "{text:?}");
+    }
+
+    // these characters don't end a line comment in JSONC
+    let tokens = jsonc::tokenize("// comment\u{2028}1").unwrap();
+    assert_eq!(tokens.len(), 1);
+}
+
+#[test]
+fn rounds_large_hex_numbers_once() {
+    for (text, expected) in [
+        ("0xffffffffffffffff", 18446744073709551615.0),
+        ("0x200000000000011", 144115188075855889.0),
+        ("0x100000000000008000001", 1208925819614629308923905.0),
+        ("-0x200000000000011", -144115188075855889.0),
+    ] {
+        let Node::Number(value) = body(text) else {
+            panic!("{text}")
+        };
+        assert_eq!(value.value, expected, "{text}");
+    }
+
+    let Node::Number(value) = body(&format!("0x{}", "f".repeat(300))) else {
+        panic!()
+    };
+    assert_eq!(value.value, f64::INFINITY);
+}
+
+#[test]
+fn reports_the_unexpected_character_after_a_sign() {
+    for (text, c) in [("+Info", 'I'), ("-Nope", 'N')] {
+        assert_eq!(
+            json5::parse(text).unwrap_err().to_string(),
+            format!("Unexpected character {c:?} found. (1:2)")
+        );
+    }
+}
