@@ -130,6 +130,10 @@ function printIdentifier(node) {
  * @returns {string} The array value.
  */
 function printArray(node, indent, indentLevel) {
+    if (node.elements.length === 0) {
+        return "[]";
+    }
+
     const newLine = indent ? "\n" : "";
     const indentString = indent.repeat(indentLevel);
     const elementIndentString = indent.repeat(indentLevel + 1);
@@ -161,6 +165,10 @@ function printMember(node, indent, indentLevel) {
  * @returns {string} The object value.
  */
 function printObject(node, indent, indentLevel) {
+    if (node.members.length === 0) {
+        return "{}";
+    }
+
     const newLine = indent ? "\n" : "";
     const indentString = indent.repeat(indentLevel);
     const memberIndentString = indent.repeat(indentLevel + 1);

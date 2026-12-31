@@ -438,6 +438,18 @@ describe("tokenize()", () => {
                     }).to.throw("Unexpected character '\\' found. (1:1)");
                 });
 
+                it("should throw an error when a JSON5 identifier starts with a unicode sequence for a backslash", () => {
+                    expect(() => {
+                        tokenize("\\u005cfoo", { mode: "json5" });
+                    }).to.throw("Unexpected character '\\' found. (1:1)");
+                });
+
+                it("should throw an error when a JSON5 identifier contains a unicode sequence for a backslash", () => {
+                    expect(() => {
+                        tokenize("{ foo\\u005Cbar: 1 }", { mode: "json5" });
+                    }).to.throw("Unexpected character '\\' found. (1:6)");
+                });
+
                 it("should throw an error when a JSON5 identifier contains a unicode sequence for whitespace", () => {
                     expect(() => {
                         tokenize("{ foo\\u0020bar: 1 }", { mode: "json5" });
@@ -468,6 +480,29 @@ describe("tokenize()", () => {
                                 }
                             }
                         ]);
+                    });
+
+                    [
+                        ["U+2028", "\u2028"],
+                        ["U+2029", "\u2029"]
+                    ].forEach(([label, separator]) => {
+                        const text = `// foo${separator}5`;
+
+                        it(`should end a JSON5 line comment before ${label}`, () => {
+                            const result = tokenize(text, { mode: "json5", ranges: true });
+                            expect(result.map(token => token.type)).to.deep.equal(["LineComment", "Number"]);
+                            expect(result[0].range).to.deep.equal([0, 6]);
+                            expect(result[0].loc.end).to.deep.equal({ line: 1, column: 7, offset: 6 });
+                            expect(result[1].range).to.deep.equal([7, 8]);
+                            expect(result[1].loc.start).to.deep.equal({ line: 1, column: 8, offset: 7 });
+                        });
+
+                        it(`should keep ${label} inside a JSONC line comment`, () => {
+                            const result = tokenize(text, { mode: "jsonc", ranges: true });
+                            expect(result).to.have.lengthOf(1);
+                            expect(result[0].type).to.equal("LineComment");
+                            expect(result[0].range).to.deep.equal([0, text.length]);
+                        });
                     });
 
                     it("should correctly tokenize when a line comment is found inside an array and comments are enabled", () => {

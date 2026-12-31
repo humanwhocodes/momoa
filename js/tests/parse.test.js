@@ -203,6 +203,24 @@ describe("parse()", () => {
                         });
                     });
 
+                    [
+                        ["\"\\1\"", "1", 3],
+                        ["\"\\9\"", "9", 3],
+                        ["'a\\5'", "5", 4],
+                        ["\"\\00\"", "0", 4],
+                        ["\"\\01\"", "1", 4]
+                    ].forEach(([text, digit, column]) => {
+                        it(`should throw an error for an invalid digit escape: ${text}`, () => {
+                            expect(() => parse(text, { mode: "json5" }))
+                                .to.throw(`Unexpected character '${digit}' found. (1:${column})`);
+                        });
+                    });
+
+                    it("should parse a NUL escape that isn't followed by a digit", () => {
+                        const result = parse("'\\0a\\0\\x31'", { mode: "json5" });
+                        expect(result.body.value).to.equal("\0a\x001");
+                    });
+
                     it("should reject digitless leading decimals", () => {
                         [".", ".e1", "-.", "+.", "-.e1", "+.e1"].forEach(text => {
                             expect(() => parse(text, { mode: "json5" }), text)
@@ -298,6 +316,39 @@ describe("parse()", () => {
                     const result = parse(text, { mode: "json5", allowTrailingCommas: false });
 
                     expect(result).to.be.an("object");
+                });
+
+                [
+                    ["U+2028", "\u2028"],
+                    ["U+2029", "\u2029"]
+                ].forEach(([label, separator]) => {
+                    it(`should parse a number after a line comment ending at ${label}`, () => {
+                        const result = parse(`// foo${separator}5`, { mode: "json5" });
+                        expect(result.body.value).to.equal(5);
+                    });
+                });
+
+                ["{\u200C: 1}", "{\u200D: 1}"].forEach(text => {
+                    it(`should reject ZWNJ/ZWJ as the first identifier character in ${JSON.stringify(text)}`, () => {
+                        expect(() => parse(text, { mode: "json5" })).to.throw(/Unexpected character/);
+                    });
+                });
+
+                it("should allow ZWNJ/ZWJ inside a json5 identifier", () => {
+                    const text = "{ a\u200Cb: 1, c\u200Dd: 2 }";
+                    const result = parse(text, { mode: "json5" });
+
+                    expect(result.body.members.map(member => member.name.name)).to.deep.equal([
+                        "a\u200Cb",
+                        "c\u200Dd"
+                    ]);
+                });
+
+                ["0x1.", "0x1.5", "0xF.0", "+0x1.5", "-0x1.5", "[0x1.5]"].forEach(text => {
+                    it(`should throw an error when a hex number has a decimal point: ${text}`, () => {
+                        expect(() => parse(text, { mode: "json5" }))
+                            .to.throw(`Unexpected character '.' found. (1:${text.indexOf(".") + 1})`);
+                    });
                 });
 
                 it("should parse a negative hex number correctly", () => {

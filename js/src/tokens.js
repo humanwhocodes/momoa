@@ -194,10 +194,6 @@ function isJSON5IdentifierStart(c) {
         return true;
     }
 
-    if (c === 0x200C || c === 0x200D) {
-        return true;
-    }
-
     // -1 means the end of the input
     if (c < 0) {
         return false;
@@ -214,8 +210,8 @@ function isJSON5IdentifierStart(c) {
  */
 function isJSON5IdentifierPart(c) {
 
-    // fast path for simple cases
-    if (isJSON5IdentifierStart(c) || isDigit(c)) {
+    // fast path for simple cases; ZWNJ and ZWJ are IdentifierPart only
+    if (c === 0x200C || c === 0x200D || isJSON5IdentifierStart(c) || isDigit(c)) {
         return true;
     }
 
@@ -434,10 +430,13 @@ export class Tokenizer {
                 // check for a valid character code
                 const charCode = parseInt(hexDigits, 16);
 
-                if (value.length === 2 && !isJSON5IdentifierStart(charCode)) {
+                // a raw backslash starts an escape, but an escaped one is never valid
+                const isBackslash = charCode === charCodes.CHAR_BACKSLASH;
+
+                if (value.length === 2 && (isBackslash || !isJSON5IdentifierStart(charCode))) {
                     const loc = this.#reader.locate();
                     this.#unexpected(charCodes.CHAR_BACKSLASH, { line: loc.line, column: loc.column - 5, offset: loc.offset - 5 });
-                } else if (!isJSON5IdentifierPart(charCode)) {
+                } else if (isBackslash || !isJSON5IdentifierPart(charCode)) {
                     const loc = this.#reader.locate();
                     this.#unexpected(charCode, { line: loc.line, column: loc.column - 5, offset: loc.offset - 5 });
                 }
@@ -488,6 +487,18 @@ export class Tokenizer {
             // escapes
             if (c === charCodes.CHAR_BACKSLASH) {
                 c = this.#reader.peek();
+
+                // \0 is the only digit escape in JSON5 and can't be followed by another digit
+                if (this.#json5 && isDigit(c) && (c !== charCodes.CHAR_0 || isDigit(this.#reader.peek(2)))) {
+                    this.#reader.next();
+
+                    // \0 is valid on its own, so the digit after it is the unexpected one
+                    if (c === charCodes.CHAR_0) {
+                        c = this.#reader.next();
+                    }
+
+                    this.#unexpected(c);
+                }
 
                 if (this.#isEscapedCharacter(c) || this.#isJSON5LineTerminator(c)) {
                     this.#reader.next();
@@ -610,6 +621,12 @@ export class Tokenizer {
                     length++;
                     c = this.#reader.peek();
                 } while (isHexDigit(c));
+
+                // a hex number is always an integer
+                if (c === charCodes.CHAR_DOT) {
+                    this.#reader.next();
+                    this.#unexpected(c);
+                }
 
             } else if (isDigit(c)) {
                 this.#unexpected(c);
@@ -737,7 +754,7 @@ export class Tokenizer {
                 this.#reader.next();
                 length += 1;
                 c = this.#reader.peek();
-            } while (c > -1 && c !== charCodes.CHAR_RETURN && c !== charCodes.CHAR_NEWLINE);
+            } while (c > -1 && c !== charCodes.CHAR_RETURN && c !== charCodes.CHAR_NEWLINE && !this.#isJSON5LineTerminator(c));
 
             return { length, multiline: false };
         }
