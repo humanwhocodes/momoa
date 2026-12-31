@@ -48,6 +48,7 @@ export const CHAR_FORM_FEED = 12;       // U+000C Form feed
 export const CHAR_NBSP = 160;           // U+00A0 Non-breaking space
 export const CHAR_BOM = 65279;          // U+FEFF
 export const CHAR_NON_BREAKING_SPACE = 160;
+export const CHAR_OGHAM_SPACE_MARK = 5760; // U+1680
 export const CHAR_EN_QUAD = 8192;
 export const CHAR_EM_QUAD = 8193;
 export const CHAR_EN_SPACE = 8194;

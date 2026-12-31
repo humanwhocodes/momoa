@@ -47,6 +47,7 @@ const json5Whitespace = new Set([
     charCodes.CHAR_PARAGRAPH_SEPARATOR,
     charCodes.CHAR_BOM,
     charCodes.CHAR_NON_BREAKING_SPACE,
+    charCodes.CHAR_OGHAM_SPACE_MARK,
     charCodes.CHAR_EN_QUAD,
     charCodes.CHAR_EM_QUAD,
     charCodes.CHAR_EN_SPACE,
