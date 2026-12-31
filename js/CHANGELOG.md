@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.3.17](https://github.com/humanwhocodes/momoa/compare/momoa-js-v3.3.16...momoa-js-v3.3.17) (2026-12-31)
+
+
+### Bug Fixes
+
+* **js:** don't add blank lines inside empty arrays and objects ([#300](https://github.com/humanwhocodes/momoa/issues/300)) ([9f699f0](https://github.com/humanwhocodes/momoa/commit/9f699f0d41ed052f7d0379b37e11145fcbe0b49a)), closes [#299](https://github.com/humanwhocodes/momoa/issues/299)
+* **js:** reject escaped backslashes in JSON5 identifiers ([#311](https://github.com/humanwhocodes/momoa/issues/311)) ([cef113a](https://github.com/humanwhocodes/momoa/commit/cef113a0954a45f43f4bf7863cc1cc2a1e2a21f7))
+* **js:** reject hex numbers with a decimal point in JSON5 ([#312](https://github.com/humanwhocodes/momoa/issues/312)) ([cba7d21](https://github.com/humanwhocodes/momoa/commit/cba7d21bd72218bb7fee852bd307f20d3566b912))
+* **js:** reject invalid digit escapes in JSON5 strings ([#313](https://github.com/humanwhocodes/momoa/issues/313)) ([fb1ae96](https://github.com/humanwhocodes/momoa/commit/fb1ae96e65898a9cad8071cd38f46860f30e5ef7))
+* **js:** reject ZWNJ/ZWJ as the first character of a JSON5 identifier ([#301](https://github.com/humanwhocodes/momoa/issues/301)) ([cd36a14](https://github.com/humanwhocodes/momoa/commit/cd36a14d436122e8d4c0313b755184b9b9cfcaf1)), closes [#298](https://github.com/humanwhocodes/momoa/issues/298)
+* **js:** terminate JSON5 line comments at U+2028 and U+2029 ([#303](https://github.com/humanwhocodes/momoa/issues/303)) ([3987ccb](https://github.com/humanwhocodes/momoa/commit/3987ccbfd8802ec63f3f23b54f3333070a33b127))
+
 ## [3.3.16](https://github.com/humanwhocodes/momoa/compare/momoa-js-v3.3.15...momoa-js-v3.3.16) (2026-12-14)
 
 
