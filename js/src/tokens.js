@@ -491,6 +491,12 @@ export class Tokenizer {
                 // \0 is the only digit escape in JSON5 and can't be followed by another digit
                 if (this.#json5 && isDigit(c) && (c !== charCodes.CHAR_0 || isDigit(this.#reader.peek(2)))) {
                     this.#reader.next();
+
+                    // \0 is valid on its own, so the digit after it is the unexpected one
+                    if (c === charCodes.CHAR_0) {
+                        c = this.#reader.next();
+                    }
+
                     this.#unexpected(c);
                 }
 

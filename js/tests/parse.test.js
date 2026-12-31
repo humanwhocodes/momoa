@@ -207,8 +207,8 @@ describe("parse()", () => {
                         ["\"\\1\"", "1", 3],
                         ["\"\\9\"", "9", 3],
                         ["'a\\5'", "5", 4],
-                        ["\"\\00\"", "0", 3],
-                        ["\"\\01\"", "0", 3]
+                        ["\"\\00\"", "0", 4],
+                        ["\"\\01\"", "1", 4]
                     ].forEach(([text, digit, column]) => {
                         it(`should throw an error for an invalid digit escape: ${text}`, () => {
                             expect(() => parse(text, { mode: "json5" }))
