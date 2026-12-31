@@ -9,7 +9,7 @@ If you find this useful, please consider supporting my work with a [donation](ht
 Momoa is a general purpose JSON utility toolkit, containing:
 
 * A **tokenizer** that allows you to separate a JSON string into its component parts.
-* A ECMA-404 compliant **parser** that produces an abstract syntax tree (AST) representing everything inside of a JSON string.
+* A ECMA-404 compliant **parser** that produces an abstract syntax tree (AST) representing everything inside of a JSON string, with JSONC and JSON5 support.
 
 ## Background
 
@@ -19,7 +19,7 @@ A tool like Momoa comes in handy when you want to know not just the result of JS
 
 ### Parsing 
 
-There are two parsing methods: one for JSON and one for JSONC.
+There are parsing methods for JSON, JSONC, and JSON5.
 
 To parse a JSON string into an AST, use the `json::parse()` function:
 
@@ -81,6 +81,19 @@ fn do_parse(code) -> Node {
 }
 ```
 
+To parse JSON5, including comments and trailing commas, use `json5::parse()`:
+
+```rs
+use momoa::json5;
+
+let ast = json5::parse("{ unquoted: 'value', }").unwrap();
+```
+
+JSON5 unquoted property names produce `Identifier` nodes; `Infinity` and `NaN`
+produce nodes containing their optional sign. Rust strings cannot contain
+unpaired UTF-16 surrogates, so isolated surrogate escapes are decoded as the
+Unicode replacement character.
+
 ### Tokenizing 
 
 To produce JSON tokens from a string, use the `json::tokenize()` function:
@@ -98,7 +111,7 @@ fn do_parse(code) -> Vec<Token> {
 }
 ```
 
-To produce JSON tokens from a string, use the `jsonc::tokenize()` function:
+To produce JSONC tokens from a string, use the `jsonc::tokenize()` function:
 
 ```rs
 use momoa::*;
@@ -112,6 +125,8 @@ fn do_parse(code) -> Vec<Token> {
     result
 }
 ```
+
+Use `json5::tokenize()` to tokenize JSON5 input.
 
 ### Locations
 

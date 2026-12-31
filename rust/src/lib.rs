@@ -1,10 +1,12 @@
 pub mod ast;
 mod errors;
 mod location;
+mod json5_readers;
 mod mode;
 mod parse;
 mod readers;
 mod tokens;
+mod unicode;
 
 pub use errors::MomoaError;
 pub use location::{Location, LocationRange};
@@ -44,4 +46,16 @@ pub mod jsonc {
         parse::parse(text, Mode::Jsonc, Some(ParserOptions { allow_trailing_commas: true }))
     }
 
+}
+
+pub mod json5 {
+    use crate::*;
+
+    pub fn tokenize(text: &str) -> Result<Vec<Token>, MomoaError> {
+        tokens::tokenize(text, Mode::Json5)
+    }
+
+    pub fn parse(text: &str) -> Result<ast::Node, MomoaError> {
+        parse::parse(text, Mode::Json5, None)
+    }
 }

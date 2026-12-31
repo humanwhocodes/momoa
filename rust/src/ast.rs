@@ -7,13 +7,28 @@ use serde::{Deserialize, Serialize};
 pub enum Node {
     Document(Box<DocumentNode>),
     String(Box<ValueNode<String>>),
+    Identifier(Box<IdentifierNode>),
     Number(Box<ValueNode<f64>>),
+    Infinity(Box<SignedNode>),
+    NaN(Box<SignedNode>),
     Boolean(Box<ValueNode<bool>>),
     Null(Box<NullNode>),
     Array(Box<ArrayNode>),
     Object(Box<ObjectNode>),
     Member(Box<MemberNode>),
     Element(Box<ValueNode<Node>>),
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct IdentifierNode {
+    pub name: String,
+    pub loc: LocationRange,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SignedNode {
+    pub sign: String,
+    pub loc: LocationRange,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
