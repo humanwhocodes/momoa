@@ -1,4 +1,4 @@
-use crate::{Location, MomoaError, TokenKind};
+use crate::{unicode, Location, MomoaError, TokenKind};
 use std::iter::Peekable;
 use std::str::Chars;
 
@@ -23,14 +23,14 @@ fn take(it: &mut Peekable<Chars<'_>>, loc: &mut Location) -> char {
 }
 
 pub(crate) fn identifier_start(c: char) -> bool {
-    matches!(c, '$' | '_') || unicode_id_start::is_id_start(c)
+    matches!(c, '$' | '_') || unicode::is_id_start(c)
 }
 
 fn identifier_part(c: char) -> bool {
     // ZWNJ and ZWJ are valid anywhere except as the first character
     matches!(c, '\u{200c}' | '\u{200d}')
         || identifier_start(c)
-        || unicode_id_start::is_id_continue(c)
+        || unicode::is_id_continue(c)
 }
 
 fn hex_digits(

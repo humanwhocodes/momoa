@@ -474,6 +474,32 @@ describe("parse()", () => {
 
             });
 
+            describe("JSON5 identifiers", () => {
+                const { valid, invalid } = JSON.parse(fs.readFileSync("../fixtures/json5-identifiers.json", "utf8"));
+
+                // check both the escaped and the literal characters
+                const getNames = escaped => [escaped, JSON.parse(`"${escaped}"`)];
+
+                valid.forEach(escaped => {
+                    it(`should accept ${escaped} as a property name`, () => {
+                        getNames(escaped).forEach(name => {
+                            const result = parse(`{${name}:1}`, { mode: "json5" });
+                            expect(result.body.members[0].name.name).to.equal(JSON.parse(`"${escaped}"`));
+                        });
+                    });
+                });
+
+                invalid.forEach(escaped => {
+                    it(`should reject ${escaped} as a property name`, () => {
+                        getNames(escaped).forEach(name => {
+                            expect(() => {
+                                parse(`{${name}:1}`, { mode: "json5" });
+                            }).to.throw(/Unexpected character/);
+                        });
+                    });
+                });
+            });
+
             describe("Strings", () => {
                 it("should parse strings with multi-byte characters", () => {
                     const text = "{\n  \"Café\": \"Malé\",\n  \"Items\": { \"Espresso\": \"€3\", \"Party\": \"🎉\" }\n}";

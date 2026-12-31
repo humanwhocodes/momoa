@@ -6,6 +6,7 @@ mod mode;
 mod parse;
 mod readers;
 mod tokens;
+mod unicode;
 
 pub use errors::MomoaError;
 pub use location::{Location, LocationRange};

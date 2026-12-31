@@ -3,6 +3,28 @@ use crate::errors::MomoaError;
 use crate::location::*;
 use crate::tokens::*;
 use crate::Mode;
+use std::iter::Peekable;
+use std::str::Chars;
+
+/// Skips any JSON5 line continuations at the current position.
+fn skip_line_continuations(chars: &mut Peekable<Chars<'_>>) {
+    loop {
+        let mut lookahead = chars.clone();
+        if lookahead.next() != Some('\\') {
+            return;
+        }
+        match lookahead.next() {
+            Some('\r') => {
+                if lookahead.peek() == Some(&'\n') {
+                    lookahead.next();
+                }
+            }
+            Some('\n' | '\u{2028}' | '\u{2029}') => {}
+            _ => return,
+        }
+        *chars = lookahead;
+    }
+}
 
 fn decode_string(text: &str) -> String {
     let mut result = String::new();
@@ -20,6 +42,8 @@ fn decode_string(text: &str) -> String {
                 }
                 if (0xd800..=0xdbff).contains(&code) {
                     let mut lookahead = chars.clone();
+                    // line continuations don't add characters, so they can't split a pair
+                    skip_line_continuations(&mut lookahead);
                     if lookahead.next() == Some('\\') && lookahead.next() == Some('u') {
                         let mut low = 0;
                         let mut valid = true;

@@ -217,3 +217,37 @@ fn reports_the_unexpected_character_after_a_sign() {
         );
     }
 }
+
+#[test]
+fn classifies_identifiers_like_the_javascript_package() {
+    let text = std::fs::read_to_string("../fixtures/json5-identifiers.json").unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(&text).unwrap();
+
+    for (key, expected) in [("valid", true), ("invalid", false)] {
+        for identifier in fixture[key].as_array().unwrap() {
+            let escaped = identifier.as_str().unwrap();
+            // decode the escapes to check the literal characters, too
+            let literal: String = serde_json::from_str(&format!("\"{escaped}\"")).unwrap();
+            for name in [escaped, &literal] {
+                let result = json5::parse(&format!("{{{name}:1}}"));
+                assert_eq!(result.is_ok(), expected, "{name:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn pairs_surrogates_across_line_continuations() {
+    for separator in ["\\\n", "\\\r", "\\\r\n", "\\\u{2028}", "\\\u{2029}", "\\\n\\\r\n"] {
+        let text = format!(r"'\uD83D{separator}\uDE00'");
+        let Node::String(value) = body(&text) else {
+            panic!("{text:?}")
+        };
+        assert_eq!(value.value, "😀", "{text:?}");
+    }
+
+    let Node::String(value) = body("'\\uD83D\\\nx\\uDE00'") else {
+        panic!()
+    };
+    assert_eq!(value.value, "\u{fffd}x\u{fffd}");
+}
