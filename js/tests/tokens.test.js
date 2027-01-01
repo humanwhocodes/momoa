@@ -41,6 +41,25 @@ const invalidJSON5Numbers = [".", ".e1", "-.", "+.", "-.e1", "+.e1"];
 const invalidNumbers = ["01", "-e", ".1", "5.a", "1.e2" ];
 const incompleteNumbers = ["5e", "1."];
 
+const jsonWhitespace = ["\t", "\n", "\r", " "];
+const json5OnlyWhitespace = [
+    "\v", "\f", "\u00A0", "\u2028", "\u2029", "\uFEFF",
+
+    // Unicode category Zs
+    "\u1680", "\u2000", "\u2001", "\u2002", "\u2003", "\u2004", "\u2005",
+    "\u2006", "\u2007", "\u2008", "\u2009", "\u200A", "\u202F", "\u205F",
+    "\u3000"
+];
+
+/**
+ * Formats a character as a code point for use in test titles.
+ * @param {string} c The character to format.
+ * @returns {string} The formatted code point, such as U+1680.
+ */
+function formatCodePoint(c) {
+    return `U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}`;
+}
+
 const validStrings = [
     "\"\"", "\"\\u005C\"", "\"\\u002F\"", "\"\\u002f\"", "\"/\"",
     "\"\\b\"", "\"\\u0000\\u0001\\u001F\\n\\r\\t\""
@@ -288,6 +307,16 @@ describe("tokenize()", () => {
                 });
             });
 
+            ["json", "jsonc"].forEach(mode => {
+                json5OnlyWhitespace.forEach(c => {
+                    it(`should reject JSON5 whitespace character ${formatCodePoint(c)} in ${mode}`, () => {
+                        expect(() => {
+                            tokenize(`${c}1`, { mode });
+                        }).to.throw(`Unexpected character '${c}' found. (1:1)`);
+                    });
+                });
+            });
+
             describe("JSON5", () => {
                 
                 it("should tokenize an identifier correctly", () => {
@@ -381,6 +410,16 @@ describe("tokenize()", () => {
                             }
                         }
                     ]);
+                });
+
+                [...jsonWhitespace, ...json5OnlyWhitespace].forEach(c => {
+                    it(`should skip whitespace character ${formatCodePoint(c)}`, () => {
+                        const text = `${c}1${c}`;
+
+                        expect(json5.parse(text)).to.equal(1);
+                        const result = tokenize(text, { mode: "json5" });
+                        expect(result.map(token => token.type)).to.deep.equal(["Number"]);
+                    });
                 });
 
                 validJSON5Numbers.forEach(value => {
