@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.3.0](https://github.com/humanwhocodes/momoa/compare/momoa-rs-v3.2.8...momoa-rs-v3.3.0) (2027-01-01)
+
+
+### Features
+
+* **rust:** add JSON5 parsing and tokenization ([#296](https://github.com/humanwhocodes/momoa/issues/296)) ([97f7baf](https://github.com/humanwhocodes/momoa/commit/97f7baf406d094db4edc22c952624d39facca5f4))
+
 ## [3.2.8](https://github.com/humanwhocodes/momoa/compare/momoa-rs-v3.2.7...momoa-rs-v3.2.8) (2026-12-08)
 
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.4.0](https://github.com/humanwhocodes/momoa/compare/momoa-js-v3.3.17...momoa-js-v3.4.0) (2027-01-01)
+
+
+### Features
+
+* **rust:** add JSON5 parsing and tokenization ([#296](https://github.com/humanwhocodes/momoa/issues/296)) ([97f7baf](https://github.com/humanwhocodes/momoa/commit/97f7baf406d094db4edc22c952624d39facca5f4))
+
+
+### Bug Fixes
+
+* **js:** accept U+1680 as whitespace in JSON5 ([#319](https://github.com/humanwhocodes/momoa/issues/319)) ([4774ee5](https://github.com/humanwhocodes/momoa/commit/4774ee51c8ba1e3a81b9f15e8bbccff25366163a))
+
 ## [3.3.17](https://github.com/humanwhocodes/momoa/compare/momoa-js-v3.3.16...momoa-js-v3.3.17) (2026-12-31)
 
 
