@@ -7,5 +7,5 @@
     "moduleResolution": "bundler",
     "types": []
   },
-  "files": ["../../dist/momoa.d.ts", "typedefs.test.ts", "commonjs.cts"]
+  "files": ["../../dist/momoa.d.ts", "typedefs.test.ts"]
 }

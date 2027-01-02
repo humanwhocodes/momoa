@@ -10,7 +10,6 @@
 import Benchmark from "benchmark";
 import benchmarks from "beautify-benchmark";
 import * as momoa_esm from "../dist/momoa.js";
-import momoa_cjs from "../dist/momoa.cjs";
 import fs from "fs";
 
 //-----------------------------------------------------------------------------
@@ -27,10 +26,7 @@ const suite = new Benchmark.Suite();
 
 // add tests
 suite
-    .add("tokenize JS", () => {
-        const result = momoa_cjs.tokenize(vuePkgLock);
-    })
-    .add("tokenize WASM", () => {
+    .add("tokenize", () => {
         const result = momoa_esm.tokenize(vuePkgLock);
     })
     .on("cycle", (event) => {
